@@ -1,3 +1,7 @@
+## Code comments
+
+Do not add unnecessary comments to the code, even to explain how something works. Give explanations in the chat instead. Comments that tools need, such as `eslint-disable`, are fine. Leave the comments the project owner wrote alone.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

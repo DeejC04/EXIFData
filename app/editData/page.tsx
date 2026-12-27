@@ -12,7 +12,6 @@ export default function EditData() {
         // Retrieve data from sessionStorage
         const data = sessionStorage.getItem('uploadedFiles');
         if (data) {
-          // sessionStorage only exists in the browser, so read it after the first render
           // eslint-disable-next-line react-hooks/set-state-in-effect
           setUploadedFiles(JSON.parse(data));
         }
