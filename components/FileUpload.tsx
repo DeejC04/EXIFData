@@ -16,8 +16,6 @@ import { ScrollArea } from "./ui/scroll-area";
 import { UploadProgress } from "@/app/types/types";
 import { Button } from "./ui/button";
 import axios, { AxiosProgressEvent, CancelTokenSource } from "axios";
-import { cookies } from "next/headers";
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 export default function FileUpload() {

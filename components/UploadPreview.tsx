@@ -15,13 +15,15 @@ export default function UploadPreview({
   return (
     <div className="flex border rounded-lg justify-between mt-2 animate-fadeIn p-2">
       <div className="relative h-12 w-12 rounded-lg flex-none">
-        <Image
-          onLoad={() => URL.revokeObjectURL(previewImage)}
-          src={previewImage}
-          alt={fileName}
-          className="rounded-lg object-cover"
-          fill={true}
-        />
+        {previewImage && (
+          <Image
+            onLoad={() => URL.revokeObjectURL(previewImage)}
+            src={previewImage}
+            alt={fileName}
+            className="rounded-lg object-cover"
+            fill={true}
+          />
+        )}
         <Button
           onClick={removeFunction}
           className="absolute w-5 h-5 top-0 right-0 p-0.5 rounded-full -m-1"
