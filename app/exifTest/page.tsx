@@ -32,13 +32,30 @@ const setTag = (group: Record<number, unknown>, tag: number, value: FormDataEntr
     }
 }
 
+const checkIfAscii = (input: string) => {
+    const charArray = [...input];
+    const allAscii = charArray.every(char => char.charCodeAt(0) < 128);
+
+    return allAscii;
+}
+
 export default function ExifTest() {
     const [dataUrl, setDataUrl] = useState<string | null>(null);
+    const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
     const handleFileChange = (files: ChangeEvent<HTMLInputElement>) => {
         const file = files.target.files?.[0];
         if (!file) {
             console.log("no file");
+            return;
+        }
+        
+        setMessage(null);
+
+        if (file.type !== "image/jpeg") {
+            setMessage({ type: "error", text: "Image is not a JPEG" });
+            setDataUrl(null);
+            files.target.value = "";
             return;
         }
 
@@ -57,10 +74,41 @@ export default function ExifTest() {
         
         const formData = new FormData(e.currentTarget);
 
-        if (!dataUrl) return;
+        setMessage(null);
 
-        const newJpeg = insertNewMetadata(dataUrl, formData);
-        setDataUrl(newJpeg);
+        if (!dataUrl) {
+            setMessage({ type: "error", text: "Choose a photo first" });
+            return;
+        };
+
+        const allAscii = [...formData.values()].every((value) => {
+            if (typeof value !== "string") return true;
+
+            return checkIfAscii(value);
+        })
+
+        if (!allAscii) {
+            setMessage({ type: "error", text: "Invalid character(s)" });
+            return;
+        }
+
+        const allBlank = [...formData.values()].every((value) => {
+            return typeof value === "string" && value.trim() === "";
+        });
+
+        if (allBlank) {
+            setMessage({ type: "error", text: "Fill in at least one field" });
+            return;
+        }
+        
+        try {
+            const newJpeg = insertNewMetadata(dataUrl, formData);
+            setDataUrl(newJpeg);
+            setMessage({ type: "success", text: "Metadata successfully inserted!" });  
+        } catch (err) {
+            console.error(err);
+            setMessage({ type: "error", text: "Couldn't edit this photo. The file may be damaged or not a real JPEG." });  
+        }
     }
     return (
         <main>
@@ -85,7 +133,12 @@ export default function ExifTest() {
                 <button type="submit">Submit</button>      
             </form>
             <input type="file" id="input" accept="image/jpeg" onChange={handleFileChange}/>
-            <a href={dataUrl ?? undefined} download="test.jpg">Download</a>
+            {dataUrl && <a href={dataUrl ?? undefined} download="test.jpg">Download</a>}
+            {message && (
+                <p role="alert" className={message.type === "error" ? "text-red-500" : "text-green-500"}>
+                    {message.text}
+                </p>
+            )}
         </main>
     )
 }
