@@ -199,68 +199,109 @@ export default function ExifTest() {
     }
     
     return (
-        <main>
-            <p>{rollPhotos.length} photos</p>
-            <div>
-                <ul>
-                {rollPhotos.map((photo) => (
-                    <li key={photo.id}>
-                        <button type="button" 
-                        className={`text-left hover:underline ${selectedPhotoIds.includes(photo.id) ? 'font-bold text-blue-600' : 'text-gray-700'}`}
-                        onClick={() => handleTogglePhotoSelection(photo.id)}
-                        >{photo.file.name}</button>
-                    </li>
-                ))}
-                </ul>
-                <button
-                    onClick={() =>
-                        setSelectedPhotoIds(allSelected ? [] : rollPhotos.map((photo) => photo.id))
-                    }
-                    >
-                    {allSelected ? 'Deselect All' : 'Select All'}
-                </button>
+        <main className="mx-auto max-w-5xl space-y-6 p-6">
+            <div className="flex items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-semibold">EXIF Test</h1>
+                    <p className="text-sm text-muted-foreground">
+                        {rollPhotos.length} photos, {selectedPhotos.length} selected
+                    </p>
+                </div>
+                <label htmlFor="input" className="cursor-pointer rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                    Add photos
+                    <input type="file" id="input" accept="image/jpeg" multiple onChange={handleFileChange} className="sr-only" />
+                </label>
             </div>
-            <h1>EXIF Test</h1>
-            <form onSubmit={handleApply}>
-                <div>
-                    <label htmlFor="camera-make">Camera Make:</label>
-                    <input id="camera-make" name="cameraMake" type="text" />
-                </div>
-                <div>
-                    <label htmlFor="camera-model">Camera Model:</label>
-                    <input id="camera-model" name="cameraModel" type="text" />
-                </div>     
-                <div>
-                    <label htmlFor="lens">Lens:</label>
-                    <input id="lens" name="lens" type="text" />
-                </div>       
-                <div>
-                    <label htmlFor="film-stock">Film Stock:</label>
-                    <input id="film-stock" name="filmStock" type="text" />
-                </div>
-                <button type="submit">Apply</button>      
-            </form>
-            <input type="file" id="input" accept="image/jpeg" multiple onChange={handleFileChange}/>
+
             {message && (
-                <p role="alert" className={message.type === "error" ? "text-red-500" : "text-green-500"}>
+                <p role="alert" className={`rounded-md border px-4 py-2 text-sm ${message.type === "error" ? "border-red-500 text-red-500" : "border-green-500 text-green-500"}`}>
                     {message.text}
                 </p>
-            )}   
-
-            {selectedPhotoIds.length > 0 && (
-                <div>
-                    <p>
-                        Filename:
-                        {selectedPhotos.length === 1
-                            ? selectedPhotos[0].file.name
-                            : `${selectedPhotos.length} files selected`}
-                    </p>
-                    <p>Make: {getSharedValue("cameraMake")}</p>
-                    <p>Model: {getSharedValue("cameraModel")}</p>
-                    <p>Lens: {getSharedValue("lens")}</p>
-                    <p>Film stock: {getSharedValue("filmStock")}</p>
-                </div>
             )}
+
+            <div className="grid items-start gap-6 md:grid-cols-2">
+                <section className="rounded-lg border p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                        <h2 className="font-semibold">Photos</h2>
+                        <button
+                            type="button"
+                            disabled={rollPhotos.length === 0}
+                            className="rounded-md border px-3 py-1 text-sm hover:bg-accent disabled:opacity-50"
+                            onClick={() =>
+                                setSelectedPhotoIds(allSelected ? [] : rollPhotos.map((photo) => photo.id))
+                            }
+                        >
+                            {allSelected ? 'Deselect All' : 'Select All'}
+                        </button>
+                    </div>
+                    {rollPhotos.length === 0 && (
+                        <p className="text-sm text-muted-foreground">No photos yet</p>
+                    )}
+                    <ul className="max-h-[28rem] space-y-1 overflow-y-auto">
+                        {rollPhotos.map((photo) => (
+                            <li key={photo.id}>
+                                <button
+                                    type="button"
+                                    aria-pressed={selectedPhotoIds.includes(photo.id)}
+                                    className={`w-full truncate rounded-md border px-3 py-2 text-left text-sm ${selectedPhotoIds.includes(photo.id) ? 'border-blue-500 bg-blue-500/10 font-medium' : 'border-transparent hover:bg-accent'}`}
+                                    onClick={() => handleTogglePhotoSelection(photo.id)}
+                                >
+                                    {photo.file.name}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+
+                <div className="space-y-6">
+                    <section className="rounded-lg border p-4">
+                        <h2 className="mb-3 font-semibold">Current edits</h2>
+                        {selectedPhotos.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">Select a photo to see its edits</p>
+                        ) : (
+                            <dl className="grid grid-cols-[6rem_1fr] gap-y-1 text-sm">
+                                <dt className="text-muted-foreground">Filename</dt>
+                                <dd className="break-words">
+                                    {selectedPhotos.length === 1
+                                        ? selectedPhotos[0].file.name
+                                        : `${selectedPhotos.length} files selected`}
+                                </dd>
+                                <dt className="text-muted-foreground">Make</dt>
+                                <dd className="break-words">{getSharedValue("cameraMake")}</dd>
+                                <dt className="text-muted-foreground">Model</dt>
+                                <dd className="break-words">{getSharedValue("cameraModel")}</dd>
+                                <dt className="text-muted-foreground">Lens</dt>
+                                <dd className="break-words">{getSharedValue("lens")}</dd>
+                                <dt className="text-muted-foreground">Film stock</dt>
+                                <dd className="break-words">{getSharedValue("filmStock")}</dd>
+                            </dl>
+                        )}
+                    </section>
+
+                    <form onSubmit={handleApply} className="space-y-4 rounded-lg border p-4">
+                        <h2 className="font-semibold">Edit selected photos</h2>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label htmlFor="camera-make" className="text-sm font-medium">Camera Make</label>
+                                <input id="camera-make" name="cameraMake" type="text" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                            </div>
+                            <div>
+                                <label htmlFor="camera-model" className="text-sm font-medium">Camera Model</label>
+                                <input id="camera-model" name="cameraModel" type="text" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                            </div>
+                            <div>
+                                <label htmlFor="lens" className="text-sm font-medium">Lens</label>
+                                <input id="lens" name="lens" type="text" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                            </div>
+                            <div>
+                                <label htmlFor="film-stock" className="text-sm font-medium">Film Stock</label>
+                                <input id="film-stock" name="filmStock" type="text" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                            </div>
+                        </div>
+                        <button type="submit" className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Apply</button>
+                    </form>
+                </div>
+            </div>
         </main>
     )
 }
