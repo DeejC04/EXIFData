@@ -82,6 +82,9 @@ const readAsDataUrl = (fileToCheck: File) =>
 export default function ExifTest() {
     const [rollPhotos, setRollPhotos] = useState<RollPhoto[]>([]);
     const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
+    const [selectedPhotoIds, setSelectedPhotoIds] = useState<string[]>([]);
+
+    const allSelected = rollPhotos.length > 0 && selectedPhotoIds.length === rollPhotos.length;
 
     const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
         if (!e.target.files) {
@@ -139,12 +142,10 @@ export default function ExifTest() {
 
         setMessage(null);
 
-        if (rollPhotos.length === 0) {
+        if (selectedPhotoIds.length === 0) {
             setMessage({ type: "error", text: "Choose a photo first" });
             return;
         };
-
-        console.log(Object.fromEntries(formData));
 
         const allAscii = [...formData.values()].every((value) => {
             if (typeof value !== "string") return true;
@@ -168,19 +169,51 @@ export default function ExifTest() {
         
         const newEdits = getEditsFromForm(formData);
 
-        const updatedPhotos = rollPhotos.map((photo) => ({
-            ...photo,
-            edits: { ...photo.edits, ...newEdits }, 
-        }));
-
-        setRollPhotos(updatedPhotos);
+        setRollPhotos((prevRollPhotos) =>
+        prevRollPhotos.map((photo) =>
+            selectedPhotoIds.includes(photo.id)
+            ? { ...photo, edits: { ...photo.edits, ...newEdits } }
+            : photo
+        )
+        );
 
         setMessage({type: "success", text: "Metadata fields updated!"})
     }
 
+    const handleTogglePhotoSelection = (photoId: string) => {
+        setSelectedPhotoIds((prevPhotoIds) => 
+            prevPhotoIds.includes(photoId)
+        ? prevPhotoIds.filter((id) => id !== photoId)
+        : [...prevPhotoIds, photoId]
+    );
+    };
+
+    const displayIfValuesDiffer = (field: string) => {
+        // in prog lawl
+    }
+    
     return (
         <main>
             <p>{rollPhotos.length} photos</p>
+            <div>
+                <ul>
+                {rollPhotos.map((photo) => (
+                    <li key={photo.id}>
+                        <button type="button" 
+                        className={`text-left hover:underline ${selectedPhotoIds.includes(photo.id) ? 'font-bold text-blue-600' : 'text-gray-700'}`}
+                        onClick={() => handleTogglePhotoSelection(photo.id)}
+                        >{photo.file.name}</button>
+                    </li>
+                ))}
+                </ul>
+                <button
+                    onClick={() =>
+                        setSelectedPhotoIds(allSelected ? [] : rollPhotos.map((photo) => photo.id))
+                    }
+                    >
+                    {allSelected ? 'Deselect All' : 'Select All'}
+                </button>
+            </div>
             <h1>EXIF Test</h1>
             <form onSubmit={handleApply}>
                 <div>
@@ -202,11 +235,28 @@ export default function ExifTest() {
                 <button type="submit">Apply</button>      
             </form>
             <input type="file" id="input" accept="image/jpeg" multiple onChange={handleFileChange}/>
-            {/* {dataUrl && <a href={dataUrl ?? undefined} download="test.jpg">Download</a>} */}
             {message && (
                 <p role="alert" className={message.type === "error" ? "text-red-500" : "text-green-500"}>
                     {message.text}
                 </p>
+            )}   
+
+            {selectedPhotoIds.length > 0 && (
+                <div>
+                    <ul>
+                    {rollPhotos
+                    .filter((photo) => selectedPhotoIds.includes(photo.id))
+                    .map((photo => (
+                        <li key={photo.id}>
+                            <p>Filename: {photo.file.name}</p>
+                            <p>Make: {photo.edits.cameraMake}</p>
+                            <p>Model: {photo?.edits.cameraModel}</p>
+                            <p>Lens: {photo?.edits.lens}</p>
+                            <p>Film stock: {photo?.edits.filmStock}</p>
+                        </li>
+                    )))}
+                    </ul>
+                </div>
             )}
         </main>
     )
