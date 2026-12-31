@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, type ChangeEvent } from "react";
+import { X } from "lucide-react";
 import piexif from "piexifjs";
 import { RollPhoto, RejectedFile, ExifFields } from "../types/types";
 
@@ -197,6 +198,11 @@ export default function ExifTest() {
 
         return isAllEqual ? selectedPhotosFieldVals[0] ?? "None" : "Mixed";
     }
+
+    const handlePhotoRemoval = (photoId: string) => {
+        setRollPhotos((prevRollPhotos) => prevRollPhotos.filter((photo) => photo.id !== photoId));
+        setSelectedPhotoIds((prevPhotoIds) => prevPhotoIds.filter((id) => id !== photoId));
+    }
     
     return (
         <main className="mx-auto max-w-5xl space-y-6 p-6">
@@ -239,14 +245,22 @@ export default function ExifTest() {
                     )}
                     <ul className="max-h-[28rem] space-y-1 overflow-y-auto">
                         {rollPhotos.map((photo) => (
-                            <li key={photo.id}>
+                            <li key={photo.id} className="group relative">
                                 <button
                                     type="button"
                                     aria-pressed={selectedPhotoIds.includes(photo.id)}
-                                    className={`w-full truncate rounded-md border px-3 py-2 text-left text-sm ${selectedPhotoIds.includes(photo.id) ? 'border-blue-500 bg-blue-500/10 font-medium' : 'border-transparent hover:bg-accent'}`}
+                                    className={`w-full truncate rounded-md border py-2 pl-3 pr-10 text-left text-sm ${selectedPhotoIds.includes(photo.id) ? 'border-blue-500 bg-blue-500/10 font-medium' : 'border-transparent hover:bg-accent'}`}
                                     onClick={() => handleTogglePhotoSelection(photo.id)}
                                 >
                                     {photo.file.name}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handlePhotoRemoval(photo.id)}
+                                    aria-label={`Remove ${photo.file.name}`}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground opacity-0 hover:bg-red-500/20 hover:text-red-500 focus-visible:opacity-100 group-hover:opacity-100"
+                                >
+                                    <X size={16} />
                                 </button>
                             </li>
                         ))}
