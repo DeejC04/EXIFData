@@ -2,7 +2,9 @@
 
 import { useState, type ChangeEvent } from "react";
 import piexif from "piexifjs";
-import { RollPhoto, RejectedFile } from "../types/types";
+import { RollPhoto, RejectedFile, ExifMetadata } from "../types/types";
+
+const noteFields = ["cameraMake", "cameraModel", "lens", "filmStock"] as const; // only used once rn, page will be refactored to have only one source of truth for fields
 
 const insertNewMetadata = (jpegData: string, newMetadata: FormData) => {
     const exifObj = piexif.load(jpegData);
@@ -30,6 +32,28 @@ const insertNewMetadata = (jpegData: string, newMetadata: FormData) => {
 const setTag = (group: Record<number, unknown>, tag: number, value: FormDataEntryValue | null) => {
     if (typeof value === "string" && value.trim()) {
         group[tag] = value.trim();
+    }
+}
+
+const getNotesFromForm = (formData: FormData): ExifMetadata => {
+    const notes: ExifMetadata = {};
+
+    for (const field of noteFields) {
+        const text = getTextIfFilled(formData.get(field));
+
+        if (text) {
+            notes[field] = text;
+        }
+    }
+
+    return notes;
+}
+
+const getTextIfFilled = (field: FormDataEntryValue | null) => {
+    if (typeof field === "string" && field.trim()) {
+        return field.trim();
+    } else {
+        return undefined;
     }
 }
 
@@ -108,17 +132,19 @@ export default function ExifTest() {
         files.target.value = ""
     };
 
-    const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+    const handleApply = (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         
         const formData = new FormData(e.currentTarget);
 
         setMessage(null);
 
-        if (!dataUrl) {
+        if (rollPhotos.length === 0) {
             setMessage({ type: "error", text: "Choose a photo first" });
             return;
         };
+
+        console.log(Object.fromEntries(formData));
 
         const allAscii = [...formData.values()].every((value) => {
             if (typeof value !== "string") return true;
@@ -140,27 +166,30 @@ export default function ExifTest() {
             return;
         }
         
-        try {
-            const newJpeg = insertNewMetadata(dataUrl, formData);
-            setDataUrl(newJpeg);
-            setMessage({ type: "success", text: "Metadata successfully inserted!" });  
-        } catch (err) {
-            console.error(err);
-            setMessage({ type: "error", text: "Couldn't edit this photo. The file may be damaged or not a real JPEG." });  
-        }
+        const metadataObj = getNotesFromForm(formData);
+
+        const updatedPhotos = rollPhotos.map((photo) => ({
+            ...photo,
+            exifNotes: { ...photo.exifNotes, ...metadataObj }, 
+        }));
+
+        setRollPhotos(updatedPhotos);
+
+        setMessage({type: "success", text: "Metadata fields updated!"})
     }
+
     return (
         <main>
             <p>{rollPhotos.length} photos</p>
             <h1>EXIF Test</h1>
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleApply}>
                 <div>
                     <label htmlFor="camera-make">Camera Make:</label>
-                    <input id="camera-make" name="camera-make" type="text" />
+                    <input id="camera-make" name="cameraMake" type="text" />
                 </div>
                 <div>
                     <label htmlFor="camera-model">Camera Model:</label>
-                    <input id="camera-model" name="camera-model" type="text" />
+                    <input id="camera-model" name="cameraModel" type="text" />
                 </div>     
                 <div>
                     <label htmlFor="lens">Lens:</label>
@@ -168,9 +197,9 @@ export default function ExifTest() {
                 </div>       
                 <div>
                     <label htmlFor="film-stock">Film Stock:</label>
-                    <input id="film-stock" name="film-stock" type="text" />
+                    <input id="film-stock" name="filmStock" type="text" />
                 </div>
-                <button type="submit">Submit</button>      
+                <button type="submit">Apply</button>      
             </form>
             <input type="file" id="input" accept="image/jpeg" multiple onChange={handleFileChange}/>
             {/* {dataUrl && <a href={dataUrl ?? undefined} download="test.jpg">Download</a>} */}
