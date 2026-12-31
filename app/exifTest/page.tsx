@@ -2,9 +2,9 @@
 
 import { useState, type ChangeEvent } from "react";
 import piexif from "piexifjs";
-import { RollPhoto, RejectedFile, ExifMetadata } from "../types/types";
+import { RollPhoto, RejectedFile, ExifFields } from "../types/types";
 
-const noteFields = ["cameraMake", "cameraModel", "lens", "filmStock"] as const; // only used once rn, page will be refactored to have only one source of truth for fields
+const fieldNames = ["cameraMake", "cameraModel", "lens", "filmStock"] as const; // only used once rn, page will be refactored to have only one source of truth for fields
 
 const insertNewMetadata = (jpegData: string, newMetadata: FormData) => {
     const exifObj = piexif.load(jpegData);
@@ -35,18 +35,18 @@ const setTag = (group: Record<number, unknown>, tag: number, value: FormDataEntr
     }
 }
 
-const getNotesFromForm = (formData: FormData): ExifMetadata => {
-    const notes: ExifMetadata = {};
+const getEditsFromForm = (formData: FormData): ExifFields => {
+    const edits: ExifFields = {};
 
-    for (const field of noteFields) {
+    for (const field of fieldNames) {
         const text = getTextIfFilled(formData.get(field));
 
         if (text) {
-            notes[field] = text;
+            edits[field] = text;
         }
     }
 
-    return notes;
+    return edits;
 }
 
 const getTextIfFilled = (field: FormDataEntryValue | null) => {
@@ -64,7 +64,7 @@ const checkIfAscii = (input: string) => {
     return allAscii;
 }
 
-const returnDataURLPromise = (fileToCheck: File) => 
+const readAsDataUrl = (fileToCheck: File) => 
     new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -83,34 +83,34 @@ export default function ExifTest() {
     const [rollPhotos, setRollPhotos] = useState<RollPhoto[]>([]);
     const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
-    const handleFileChange = async (files: ChangeEvent<HTMLInputElement>) => {
-        if (!files.target.files) {
+    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+        if (!e.target.files) {
             console.log("no file");
             return;
         }
 
-        const pickedFiles = [...files.target.files];
+        const pickedFiles = [...e.target.files];
         
         setMessage(null);
 
-        const validJpegs: File[] = [];
+        const jpegFiles: File[] = [];
         const rejectedFiles: RejectedFile[] = [];
 
         for (const file of pickedFiles) {
             if (file.type === "image/jpeg") {
-                validJpegs.push(file);
+                jpegFiles.push(file);
             } else {
                 rejectedFiles.push({name: file.name, reason: "Not a JPEG"});
             }
         }
 
-        const fullCheckedJpegs: File[] = [];
+        const readableFiles: File[] = [];
 
-        for (const file of validJpegs) {
+        for (const file of jpegFiles) {
             try {
-                const dataURL = await returnDataURLPromise(file);
-                piexif.load(dataURL);
-                fullCheckedJpegs.push(file);
+                const dataUrl = await readAsDataUrl(file);
+                piexif.load(dataUrl);
+                readableFiles.push(file);
             } catch {
                 rejectedFiles.push({name: file.name, reason: "Could not read EXIF data"})
             }
@@ -122,14 +122,14 @@ export default function ExifTest() {
 
         setRollPhotos((prevRollPhotos) => [
             ...prevRollPhotos, 
-            ...fullCheckedJpegs.map((file) => ({
+            ...readableFiles.map((file) => ({
                 id: crypto.randomUUID(),
                 file: file,
-                exifNotes: {},
+                edits: {},
             })),
         ]);
 
-        files.target.value = ""
+        e.target.value = ""
     };
 
     const handleApply = (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -166,11 +166,11 @@ export default function ExifTest() {
             return;
         }
         
-        const metadataObj = getNotesFromForm(formData);
+        const newEdits = getEditsFromForm(formData);
 
         const updatedPhotos = rollPhotos.map((photo) => ({
             ...photo,
-            exifNotes: { ...photo.exifNotes, ...metadataObj }, 
+            edits: { ...photo.edits, ...newEdits }, 
         }));
 
         setRollPhotos(updatedPhotos);

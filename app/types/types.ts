@@ -20,7 +20,7 @@ export interface UploadProgress {
   previewBase64: string;
 }
 
-export interface ExifMetadata {
+export interface ExifFields {
   cameraMake?: string;
   cameraModel?: string;
   lens?: string;
@@ -30,7 +30,7 @@ export interface ExifMetadata {
 export interface RollPhoto {
   id: string;
   file: File;
-  exifNotes: ExifMetadata;
+  edits: ExifFields;
 }
 
 export interface RejectedFile {
