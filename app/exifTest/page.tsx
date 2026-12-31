@@ -2,6 +2,7 @@
 
 import { useState, type ChangeEvent } from "react";
 import piexif from "piexifjs";
+import { RollPhoto } from "../types/types";
 
 const insertNewMetadata = (jpegData: string, newMetadata: FormData) => {
     const exifObj = piexif.load(jpegData);
@@ -40,33 +41,60 @@ const checkIfAscii = (input: string) => {
 }
 
 export default function ExifTest() {
-    const [dataUrl, setDataUrl] = useState<string | null>(null);
+    const [rollPhotos, setRollPhotos] = useState<RollPhoto[]>([]);
     const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
     const handleFileChange = (files: ChangeEvent<HTMLInputElement>) => {
-        const file = files.target.files?.[0];
-        if (!file) {
+
+        if (!files.target.files) {
             console.log("no file");
             return;
         }
+
+        const pickedFiles = [...files.target.files];
         
         setMessage(null);
 
-        if (file.type !== "image/jpeg") {
-            setMessage({ type: "error", text: "Image is not a JPEG" });
-            setDataUrl(null);
-            files.target.value = "";
-            return;
+        // if (file.type !== "image/jpeg") {
+        //     setMessage({ type: "error", text: "Image is not a JPEG" });
+        //     setDataUrl(null);
+        //     files.target.value = "";
+        //     return;
+        // }
+        const validJpegs: File[] = [];
+        const rejectedFiles: string[] = [];
+
+        for (const file of pickedFiles) {
+            if (file.type === "image/jpeg") {
+                validJpegs.push(file);
+            } else {
+                rejectedFiles.push(file.name);
+            }
         }
 
-        const reader = new FileReader();
-        reader.onload = () => {
-            if (typeof reader.result === "string") {
-                setDataUrl(reader.result)
-            }
-        };
+        if (rejectedFiles.length > 0) {
+            setMessage({ type: "error", text: `Skipped, not JPEGs: ${rejectedFiles.join(", ")}` });
+        }
 
-        reader.readAsDataURL(file);
+        setRollPhotos((prevRollPhotos) => [
+            ...prevRollPhotos, 
+            ...validJpegs.map((file) => ({
+                id: crypto.randomUUID(),
+                file: file,
+                exifNotes: {},
+            })),
+        ]);
+
+        files.target.value = ""
+
+        // const reader = new FileReader();
+        // reader.onload = () => {
+        //     if (typeof reader.result === "string") {
+        //         setDataUrl(reader.result)
+        //     }
+        // };
+
+        // reader.readAsDataURL(file);
     };
 
     const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -112,6 +140,7 @@ export default function ExifTest() {
     }
     return (
         <main>
+            <p>{rollPhotos.length} photos</p>
             <h1>EXIF Test</h1>
             <form onSubmit={handleSubmit}>
                 <div>
@@ -132,8 +161,8 @@ export default function ExifTest() {
                 </div>
                 <button type="submit">Submit</button>      
             </form>
-            <input type="file" id="input" accept="image/jpeg" onChange={handleFileChange}/>
-            {dataUrl && <a href={dataUrl ?? undefined} download="test.jpg">Download</a>}
+            <input type="file" id="input" accept="image/jpeg" multiple onChange={handleFileChange}/>
+            {/* {dataUrl && <a href={dataUrl ?? undefined} download="test.jpg">Download</a>} */}
             {message && (
                 <p role="alert" className={message.type === "error" ? "text-red-500" : "text-green-500"}>
                     {message.text}
