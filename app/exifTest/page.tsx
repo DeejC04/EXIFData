@@ -86,6 +86,9 @@ export default function ExifTest() {
 
     const allSelected = rollPhotos.length > 0 && selectedPhotoIds.length === rollPhotos.length;
 
+    const selectedPhotos = rollPhotos.filter((photo) =>
+    selectedPhotoIds.includes(photo.id));
+
     const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
         if (!e.target.files) {
             console.log("no file");
@@ -188,8 +191,11 @@ export default function ExifTest() {
     );
     };
 
-    const displayIfValuesDiffer = (field: string) => {
-        // in prog lawl
+    const getSharedValue = (field: keyof ExifFields) => {
+        const selectedPhotosFieldVals = selectedPhotos.map((photo) => photo.edits[field]);
+        const isAllEqual = selectedPhotosFieldVals.every((fieldVal) => fieldVal === selectedPhotosFieldVals[0]);
+
+        return isAllEqual ? selectedPhotosFieldVals[0] ?? "None" : "Mixed";
     }
     
     return (
@@ -243,19 +249,16 @@ export default function ExifTest() {
 
             {selectedPhotoIds.length > 0 && (
                 <div>
-                    <ul>
-                    {rollPhotos
-                    .filter((photo) => selectedPhotoIds.includes(photo.id))
-                    .map((photo => (
-                        <li key={photo.id}>
-                            <p>Filename: {photo.file.name}</p>
-                            <p>Make: {photo.edits.cameraMake}</p>
-                            <p>Model: {photo?.edits.cameraModel}</p>
-                            <p>Lens: {photo?.edits.lens}</p>
-                            <p>Film stock: {photo?.edits.filmStock}</p>
-                        </li>
-                    )))}
-                    </ul>
+                    <p>
+                        Filename:
+                        {selectedPhotos.length === 1
+                            ? selectedPhotos[0].file.name
+                            : `${selectedPhotos.length} files selected`}
+                    </p>
+                    <p>Make: {getSharedValue("cameraMake")}</p>
+                    <p>Model: {getSharedValue("cameraModel")}</p>
+                    <p>Lens: {getSharedValue("lens")}</p>
+                    <p>Film stock: {getSharedValue("filmStock")}</p>
                 </div>
             )}
         </main>
