@@ -2,7 +2,7 @@
 
 import { useState, type ChangeEvent } from "react";
 import piexif from "piexifjs";
-import { RollPhoto } from "../types/types";
+import { RollPhoto, RejectedFile } from "../types/types";
 
 const insertNewMetadata = (jpegData: string, newMetadata: FormData) => {
     const exifObj = piexif.load(jpegData);
@@ -40,12 +40,26 @@ const checkIfAscii = (input: string) => {
     return allAscii;
 }
 
+const returnDataURLPromise = (fileToCheck: File) => 
+    new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            if (typeof reader.result === "string") {
+                resolve(reader.result);
+            }
+        }
+        
+        reader.onerror = () => reject(new Error("Could not load EXIF"));
+
+        reader.readAsDataURL(fileToCheck);
+    });
+
+
 export default function ExifTest() {
     const [rollPhotos, setRollPhotos] = useState<RollPhoto[]>([]);
     const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
-    const handleFileChange = (files: ChangeEvent<HTMLInputElement>) => {
-
+    const handleFileChange = async (files: ChangeEvent<HTMLInputElement>) => {
         if (!files.target.files) {
             console.log("no file");
             return;
@@ -55,30 +69,36 @@ export default function ExifTest() {
         
         setMessage(null);
 
-        // if (file.type !== "image/jpeg") {
-        //     setMessage({ type: "error", text: "Image is not a JPEG" });
-        //     setDataUrl(null);
-        //     files.target.value = "";
-        //     return;
-        // }
         const validJpegs: File[] = [];
-        const rejectedFiles: string[] = [];
+        const rejectedFiles: RejectedFile[] = [];
 
         for (const file of pickedFiles) {
             if (file.type === "image/jpeg") {
                 validJpegs.push(file);
             } else {
-                rejectedFiles.push(file.name);
+                rejectedFiles.push({name: file.name, reason: "Not a JPEG"});
+            }
+        }
+
+        const fullCheckedJpegs: File[] = [];
+
+        for (const file of validJpegs) {
+            try {
+                const dataURL = await returnDataURLPromise(file);
+                piexif.load(dataURL);
+                fullCheckedJpegs.push(file);
+            } catch {
+                rejectedFiles.push({name: file.name, reason: "Could not read EXIF data"})
             }
         }
 
         if (rejectedFiles.length > 0) {
-            setMessage({ type: "error", text: `Skipped, not JPEGs: ${rejectedFiles.join(", ")}` });
+            setMessage({ type: "error", text: `Skipped files: ${rejectedFiles.map((file) => `${file.name} - ${file.reason}`).join(", ")}` });
         }
 
         setRollPhotos((prevRollPhotos) => [
             ...prevRollPhotos, 
-            ...validJpegs.map((file) => ({
+            ...fullCheckedJpegs.map((file) => ({
                 id: crypto.randomUUID(),
                 file: file,
                 exifNotes: {},
@@ -86,15 +106,6 @@ export default function ExifTest() {
         ]);
 
         files.target.value = ""
-
-        // const reader = new FileReader();
-        // reader.onload = () => {
-        //     if (typeof reader.result === "string") {
-        //         setDataUrl(reader.result)
-        //     }
-        // };
-
-        // reader.readAsDataURL(file);
     };
 
     const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {

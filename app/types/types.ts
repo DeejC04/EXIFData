@@ -32,3 +32,8 @@ export interface RollPhoto {
   file: File;
   exifNotes: ExifMetadata;
 }
+
+export interface RejectedFile {
+  name: string;
+  reason: string;
+}
