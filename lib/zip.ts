@@ -17,11 +17,23 @@ export const getFreeName = (fileName: string, usedNames: Set<string>) => {
     return freeName;
 }
 
-export async function* generateEditedPhotos(photos: RollPhoto[], onPhotoDone: () => void) {
+export async function* generateEditedPhotos(
+    photos: RollPhoto[],
+    onPhotoDone: () => void,
+    onPhotoFailed: (photo: RollPhoto) => void,
+) {
     const usedNames = new Set<string>();
 
     for (const photo of photos) {
-        const editedPhoto = await writeEditsToPhoto(photo);
+        let editedPhoto: Blob;
+
+        try {
+            editedPhoto = await writeEditsToPhoto(photo);
+        } catch (error) {
+            onPhotoFailed(photo);
+            throw error;
+        }
+
         onPhotoDone();
 
         const name = getFreeName(photo.file.name, usedNames);

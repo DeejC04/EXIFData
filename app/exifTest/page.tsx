@@ -47,16 +47,35 @@ export default function ExifTest() {
             return;
         }
 
-        const blob = await writeEditsToPhoto(selectedPhotos[0]);
-        downloadBlob(blob, selectedPhotos[0].file.name);
+        const photo = selectedPhotos[0];
+
+        setMessage(null);
+
+        try {
+            const blob = await writeEditsToPhoto(photo);
+            downloadBlob(blob, photo.file.name);
+        } catch {
+            setMessage({ type: "error", text: `Could not add metadata to ${photo.file.name}` });
+        }
     }
 
     const downloadFilesAsZip = async (photos: RollPhoto[]) => {
+        setMessage(null);
         setExportProgress({ done: 0, total: photos.length });
 
+        let failedPhoto = null as RollPhoto | null;
+
         try {
-            const blob = await downloadZip(generateEditedPhotos(photos, handlePhotoDone)).blob();
+            const editedPhotos = generateEditedPhotos(photos, handlePhotoDone, (photo) => { failedPhoto = photo; });
+            const blob = await downloadZip(editedPhotos).blob();
             downloadBlob(blob, "photos.zip");
+        } catch {
+            setMessage({
+                type: "error",
+                text: failedPhoto
+                    ? `Could not add metadata to ${failedPhoto.file.name}`
+                    : "Could not create the zip",
+            });
         } finally {
             setExportProgress(null);
         }
