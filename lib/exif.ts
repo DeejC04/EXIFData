@@ -15,7 +15,7 @@ export const checkIfAscii = (input: string) => {
     return allAscii;
 }
 
-export const fileToDataUrl = (fileToCheck: File) => 
+export const fileToDataUrl = (fileToCheck: Blob) => 
     new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
