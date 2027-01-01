@@ -5,6 +5,8 @@ import { X } from "lucide-react";
 import piexif from "piexifjs";
 import { RollPhoto, RejectedFile, ExifFields } from "../types/types";
 import { checkIfAscii, fileToDataUrl, fields, writeEditsToPhoto } from "@/lib/exif"
+import { generateEditedPhotos } from "@/lib/zip";
+import { downloadZip } from "client-zip";
 
 const getEditsFromForm = (formData: FormData): ExifFields => {
     const edits: ExifFields = {};
@@ -43,12 +45,20 @@ export default function ExifTest() {
             return;
         }
 
-        const blobthing = await writeEditsToPhoto(selectedPhotos[0]);
-        const tempLink = URL.createObjectURL(blobthing);
+        const blob = await writeEditsToPhoto(selectedPhotos[0]);
+        downloadBlob(blob, selectedPhotos[0].file.name);
+    }
 
+    const downloadFilesAsZip = async (photos: RollPhoto[]) => {
+        const blob = await downloadZip(generateEditedPhotos(photos)).blob();
+        downloadBlob(blob, "photos.zip");
+    }
+
+    const downloadBlob = (blob: Blob, filename: string) => {
+        const tempLink = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = tempLink;
-        link.download = selectedPhotos[0].file.name;
+        link.download = filename;
         link.click();
         URL.revokeObjectURL(tempLink);
     }
@@ -267,7 +277,25 @@ export default function ExifTest() {
                         </div>
                         <button type="submit" className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Apply</button>
                     </form>
-                    <button type="button" onClick={downloadSingleFile}>Download</button>
+                    <div className="flex gap-3">
+                        <button
+                            type="button"
+                            disabled={rollPhotos.length === 0}
+                            className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+                            onClick={() => downloadFilesAsZip(rollPhotos)}
+                        >
+                            Download all
+                        </button>
+                        {selectedPhotos.length > 0 && (
+                            <button
+                                type="button"
+                                className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+                                onClick={() => selectedPhotos.length === 1 ? downloadSingleFile() : downloadFilesAsZip(selectedPhotos)}
+                            >
+                                Download selected ({selectedPhotos.length})
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
         </main>
