@@ -31,6 +31,7 @@ export interface RollPhoto {
   id: string;
   file: File;
   edits: ExifFields;
+  thumbnailUrl?: string;
 }
 
 export interface Message {
