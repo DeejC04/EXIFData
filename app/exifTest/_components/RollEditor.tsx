@@ -4,6 +4,7 @@ import { useState, type ChangeEvent } from "react";
 import type { ExifFields, Message, RollPhoto } from "@/app/types/types";
 import { applyEdits } from "@/lib/edits";
 import { readJpegFiles } from "@/lib/files";
+import { createThumbnail } from "@/lib/thumbnail";
 import DownloadPanel from "./DownloadPanel";
 import MetadataForm from "./MetadataForm";
 import PhotoList from "./PhotoList";
@@ -36,16 +37,29 @@ export default function RollEditor() {
             setMessage({ type: "error", text: `Skipped files: ${rejectedFiles.map((file) => `${file.name} - ${file.reason}`).join(", ")}` });
         }
 
-        setRollPhotos((prevRollPhotos) => [
-            ...prevRollPhotos, 
-            ...readableFiles.map((file) => ({
-                id: crypto.randomUUID(),
-                file: file,
-                edits: {},
-            })),
-        ]);
+        const newPhotos: RollPhoto[] = readableFiles.map((file) => ({
+            id: crypto.randomUUID(),
+            file: file,
+            edits: {},
+        }));
 
-        e.target.value = ""
+        setRollPhotos((prevRollPhotos) => [...prevRollPhotos, ...newPhotos]);
+
+        e.target.value = "";
+
+        for (const newPhoto of newPhotos) {
+            try {
+                const thumbnailUrl = await createThumbnail(newPhoto.file);
+
+                setRollPhotos((prevRollPhotos) =>
+                    prevRollPhotos.map((photo) =>
+                        photo.id === newPhoto.id ? { ...photo, thumbnailUrl } : photo
+                    )
+                );
+            } catch {
+                continue;
+            }
+        }
     };
 
     const handleApply = (newEdits: ExifFields, clearedFields: (keyof ExifFields)[]) => {
@@ -65,6 +79,12 @@ export default function RollEditor() {
     };
 
     const handlePhotoRemoval = (photoId: string) => {
+        const removedPhoto = rollPhotos.find((photo) => photo.id === photoId);
+
+        if (removedPhoto?.thumbnailUrl) {
+            URL.revokeObjectURL(removedPhoto.thumbnailUrl);
+        }
+
         setRollPhotos((prevRollPhotos) => prevRollPhotos.filter((photo) => photo.id !== photoId));
         setSelectedPhotoIds((prevPhotoIds) => prevPhotoIds.filter((id) => id !== photoId));
     }
