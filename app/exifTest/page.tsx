@@ -149,25 +149,31 @@ export default function ExifTest() {
             return;
         }
 
-        const allBlank = [...formData.values()].every((value) => {
-            return typeof value === "string" && value.trim() === "";
-        });
+        const newEdits = getEditsFromForm(formData);
+        const clearedFields = fields
+            .map((field) => field.name)
+            .filter((name) => getFieldDisplay(name).value && !newEdits[name]);
 
-        if (allBlank) {
+        if (Object.keys(newEdits).length === 0 && clearedFields.length === 0) {
             setMessage({ type: "error", text: "Fill in at least one field" });
             return;
         }
-        
-        const newEdits = getEditsFromForm(formData);
 
         setRollPhotos((prevRollPhotos) =>
-        prevRollPhotos.map((photo) =>
-            selectedPhotoIds.includes(photo.id)
-            ? { ...photo, edits: { ...photo.edits, ...newEdits } }
-            : photo
-        )
+            prevRollPhotos.map((photo) => {
+                if (!selectedPhotoIds.includes(photo.id)) return photo;
+
+                const edits = { ...photo.edits, ...newEdits };
+
+                for (const name of clearedFields) {
+                    delete edits[name];
+                }
+
+                return { ...photo, edits };
+            })
         );
 
+        e.currentTarget.reset();
         setMessage({type: "success", text: "Metadata fields updated!"})
     }
 
@@ -179,11 +185,13 @@ export default function ExifTest() {
     );
     };
 
-    const getSharedValue = (field: keyof ExifFields) => {
+    const getFieldDisplay = (field: keyof ExifFields) => {
         const selectedPhotosFieldVals = selectedPhotos.map((photo) => photo.edits[field]);
         const isAllEqual = selectedPhotosFieldVals.every((fieldVal) => fieldVal === selectedPhotosFieldVals[0]);
 
-        return isAllEqual ? selectedPhotosFieldVals[0] ?? "None" : "Mixed";
+        return isAllEqual
+            ? { value: selectedPhotosFieldVals[0] ?? "", placeholder: selectedPhotosFieldVals[0] ? "Clears on Apply" : "None" }
+            : { value: "", placeholder: "Mixed" };
     }
 
     const handlePhotoRemoval = (photoId: string) => {
@@ -216,16 +224,25 @@ export default function ExifTest() {
                 <section className="rounded-lg border p-4">
                     <div className="mb-3 flex items-center justify-between">
                         <h2 className="font-semibold">Photos</h2>
-                        <button
-                            type="button"
-                            disabled={rollPhotos.length === 0}
-                            className="rounded-md border px-3 py-1 text-sm hover:bg-accent disabled:opacity-50"
-                            onClick={() =>
-                                setSelectedPhotoIds(allSelected ? [] : rollPhotos.map((photo) => photo.id))
-                            }
-                        >
-                            {allSelected ? 'Deselect All' : 'Select All'}
-                        </button>
+                        <div className="flex gap-2">
+                            {selectedPhotoIds.length > 0 && (
+                                <button
+                                    type="button"
+                                    className="rounded-md border px-3 py-1 text-sm hover:bg-accent"
+                                    onClick={() => setSelectedPhotoIds([])}
+                                >
+                                    Clear selection
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                disabled={rollPhotos.length === 0 || allSelected}
+                                className="rounded-md border px-3 py-1 text-sm hover:bg-accent disabled:opacity-50"
+                                onClick={() => setSelectedPhotoIds(rollPhotos.map((photo) => photo.id))}
+                            >
+                                Select All
+                            </button>
+                        </div>
                     </div>
                     {rollPhotos.length === 0 && (
                         <p className="text-sm text-muted-foreground">No photos yet</p>
@@ -255,41 +272,40 @@ export default function ExifTest() {
                 </section>
 
                 <div className="space-y-6">
-                    <section className="rounded-lg border p-4">
-                        <h2 className="mb-3 font-semibold">Current edits</h2>
-                        {selectedPhotos.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">Select a photo to see its edits</p>
-                        ) : (
-                            <dl className="grid grid-cols-[6rem_1fr] gap-y-1 text-sm">
-                                <dt className="text-muted-foreground">Filename</dt>
-                                <dd className="break-words">
-                                    {selectedPhotos.length === 1
-                                        ? selectedPhotos[0].file.name
-                                        : `${selectedPhotos.length} files selected`}
-                                </dd>
-                                <dt className="text-muted-foreground">Make</dt>
-                                <dd className="break-words">{getSharedValue("cameraMake")}</dd>
-                                <dt className="text-muted-foreground">Model</dt>
-                                <dd className="break-words">{getSharedValue("cameraModel")}</dd>
-                                <dt className="text-muted-foreground">Lens</dt>
-                                <dd className="break-words">{getSharedValue("lens")}</dd>
-                                <dt className="text-muted-foreground">Film stock</dt>
-                                <dd className="break-words">{getSharedValue("filmStock")}</dd>
-                            </dl>
-                        )}
-                    </section>
-
                     <form onSubmit={handleApply} className="space-y-4 rounded-lg border p-4">
-                        <h2 className="font-semibold">Edit selected photos</h2>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            {fields.map((field) => (
-                                <div key={field.name}>
-                                    <label htmlFor={field.name} className="text-sm font-medium">{field.label}</label>
-                                    <input id={field.name} name={field.name} type="text" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                        <h2 className="break-words font-semibold">
+                            {selectedPhotos.length === 0 && "Metadata"}
+                            {selectedPhotos.length === 1 && selectedPhotos[0].file.name}
+                            {selectedPhotos.length > 1 && `${selectedPhotos.length} photos selected`}
+                        </h2>
+                        {selectedPhotos.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">Select a photo to see and edit its metadata</p>
+                        ) : (
+                            <>
+                                <div className="divide-y rounded-md border">
+                                    {fields.map((field) => {
+                                        const { value, placeholder } = getFieldDisplay(field.name);
+
+                                        return (
+                                            <div key={field.name} className="grid grid-cols-[8rem_1fr] items-center">
+                                                <label htmlFor={field.name} className="px-3 text-sm text-muted-foreground">{field.label}</label>
+                                                <input
+                                                    key={`${selectedPhotoIds.join()}-${value}`}
+                                                    id={field.name}
+                                                    name={field.name}
+                                                    type="text"
+                                                    autoComplete="off"
+                                                    defaultValue={value}
+                                                    placeholder={placeholder}
+                                                    className={`w-full cursor-pointer bg-transparent px-3 py-2 font-mono text-sm hover:bg-accent focus:cursor-text focus:bg-accent focus:outline-none focus:ring-1 focus:ring-inset focus:ring-ring ${value ? "placeholder:text-amber-500 placeholder-shown:bg-amber-500/10 placeholder-shown:ring-1 placeholder-shown:ring-inset placeholder-shown:ring-amber-500" : "placeholder:text-muted-foreground"}`}
+                                                />
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-                            ))}
-                        </div>
-                        <button type="submit" className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Apply</button>
+                                <button type="submit" className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Apply</button>
+                            </>
+                        )}
                     </form>
                     <div className="flex gap-3">
                         <button
