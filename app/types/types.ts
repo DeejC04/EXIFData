@@ -19,3 +19,21 @@ export interface UploadProgress {
   publicID: string;
   previewBase64: string;
 }
+
+export interface ExifFields {
+  cameraMake?: string;
+  cameraModel?: string;
+  lens?: string;
+  filmStock?: string;
+}
+
+export interface RollPhoto {
+  id: string;
+  file: File;
+  edits: ExifFields;
+}
+
+export interface RejectedFile {
+  name: string;
+  reason: string;
+}
