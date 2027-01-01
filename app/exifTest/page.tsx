@@ -38,6 +38,21 @@ export default function ExifTest() {
     const selectedPhotos = rollPhotos.filter((photo) =>
     selectedPhotoIds.includes(photo.id));
 
+    const downloadSingleFile = async () => {
+        if (selectedPhotos.length < 1) {
+            return;
+        }
+
+        const blobthing = await writeEditsToPhoto(selectedPhotos[0]);
+        const tempLink = URL.createObjectURL(blobthing);
+
+        const link = document.createElement("a");
+        link.href = tempLink;
+        link.download = selectedPhotos[0].file.name;
+        link.click();
+        URL.revokeObjectURL(tempLink);
+    }
+
     const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
         if (!e.target.files) {
             console.log("no file");
@@ -252,6 +267,7 @@ export default function ExifTest() {
                         </div>
                         <button type="submit" className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Apply</button>
                     </form>
+                    <button type="button" onClick={downloadSingleFile}>Download</button>
                 </div>
             </div>
         </main>
