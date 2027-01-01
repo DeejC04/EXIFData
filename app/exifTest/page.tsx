@@ -7,6 +7,7 @@ import { RollPhoto, RejectedFile, ExifFields } from "../types/types";
 import { checkIfAscii, fileToDataUrl, fields, writeEditsToPhoto } from "@/lib/exif"
 import { generateEditedPhotos } from "@/lib/zip";
 import { downloadZip } from "client-zip";
+import { Progress } from "@/components/ui/progress";
 
 const getEditsFromForm = (formData: FormData): ExifFields => {
     const edits: ExifFields = {};
@@ -34,6 +35,7 @@ export default function ExifTest() {
     const [rollPhotos, setRollPhotos] = useState<RollPhoto[]>([]);
     const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
     const [selectedPhotoIds, setSelectedPhotoIds] = useState<string[]>([]);
+    const [exportProgress, setExportProgress] = useState<{ done: number; total: number } | null>(null);
 
     const allSelected = rollPhotos.length > 0 && selectedPhotoIds.length === rollPhotos.length;
 
@@ -50,8 +52,20 @@ export default function ExifTest() {
     }
 
     const downloadFilesAsZip = async (photos: RollPhoto[]) => {
-        const blob = await downloadZip(generateEditedPhotos(photos)).blob();
-        downloadBlob(blob, "photos.zip");
+        setExportProgress({ done: 0, total: photos.length });
+
+        try {
+            const blob = await downloadZip(generateEditedPhotos(photos, handlePhotoDone)).blob();
+            downloadBlob(blob, "photos.zip");
+        } finally {
+            setExportProgress(null);
+        }
+    }
+
+    const handlePhotoDone = () => {
+        setExportProgress((prevProgress) =>
+            prevProgress && { ...prevProgress, done: prevProgress.done + 1 }
+        );
     }
 
     const downloadBlob = (blob: Blob, filename: string) => {
@@ -280,7 +294,7 @@ export default function ExifTest() {
                     <div className="flex gap-3">
                         <button
                             type="button"
-                            disabled={rollPhotos.length === 0}
+                            disabled={rollPhotos.length === 0 || exportProgress !== null}
                             className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
                             onClick={() => downloadFilesAsZip(rollPhotos)}
                         >
@@ -289,6 +303,7 @@ export default function ExifTest() {
                         {selectedPhotos.length > 0 && (
                             <button
                                 type="button"
+                                disabled={exportProgress !== null}
                                 className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
                                 onClick={() => selectedPhotos.length === 1 ? downloadSingleFile() : downloadFilesAsZip(selectedPhotos)}
                             >
@@ -296,6 +311,15 @@ export default function ExifTest() {
                             </button>
                         )}
                     </div>
+
+                    {exportProgress && (
+                        <div className="space-y-2">
+                            <p className="text-sm text-muted-foreground">
+                                {exportProgress.done} of {exportProgress.total} photos ready
+                            </p>
+                            <Progress value={(exportProgress.done / exportProgress.total) * 100} />
+                        </div>
+                    )}
                 </div>
             </div>
         </main>

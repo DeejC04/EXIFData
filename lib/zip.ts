@@ -17,11 +17,13 @@ export const getFreeName = (fileName: string, usedNames: Set<string>) => {
     return freeName;
 }
 
-export async function* generateEditedPhotos(photos: RollPhoto[]) {
+export async function* generateEditedPhotos(photos: RollPhoto[], onPhotoDone: () => void) {
     const usedNames = new Set<string>();
 
     for (const photo of photos) {
         const editedPhoto = await writeEditsToPhoto(photo);
+        onPhotoDone();
+
         const name = getFreeName(photo.file.name, usedNames);
 
         usedNames.add(name.toLowerCase());
