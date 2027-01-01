@@ -33,6 +33,11 @@ export interface RollPhoto {
   edits: ExifFields;
 }
 
+export interface Message {
+  type: "error" | "warning";
+  text: string;
+}
+
 export interface RejectedFile {
   name: string;
   reason: string;
