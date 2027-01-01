@@ -4,46 +4,16 @@ import { useState, type ChangeEvent } from "react";
 import { X } from "lucide-react";
 import piexif from "piexifjs";
 import { RollPhoto, RejectedFile, ExifFields } from "../types/types";
-
-const fieldNames = ["cameraMake", "cameraModel", "lens", "filmStock"] as const; // only used once rn, page will be refactored to have only one source of truth for fields
-
-const insertNewMetadata = (jpegData: string, newMetadata: FormData) => {
-    const exifObj = piexif.load(jpegData);
-
-    const zeroth = (exifObj["0th"] ??= {});
-    const exif = (exifObj.Exif ??= {});
-
-    const make = newMetadata.get("camera-make");
-    const model = newMetadata.get("camera-model")
-    const lens = newMetadata.get("lens");
-    const filmStock = newMetadata.get("film-stock");
-
-
-    setTag(zeroth, piexif.ImageIFD.Make, make);
-    setTag(zeroth, piexif.ImageIFD.Model, model);
-    setTag(exif, piexif.ExifIFD.LensModel, lens);
-    setTag(zeroth, piexif.ImageIFD.ImageDescription, filmStock);
-
-
-    const exifbytes = piexif.dump(exifObj);
-
-    return piexif.insert(exifbytes, jpegData);
-};
-
-const setTag = (group: Record<number, unknown>, tag: number, value: FormDataEntryValue | null) => {
-    if (typeof value === "string" && value.trim()) {
-        group[tag] = value.trim();
-    }
-}
+import { checkIfAscii, fileToDataUrl, fields, writeEditsToPhoto } from "@/lib/exif"
 
 const getEditsFromForm = (formData: FormData): ExifFields => {
     const edits: ExifFields = {};
 
-    for (const field of fieldNames) {
-        const text = getTextIfFilled(formData.get(field));
+    for (const field of fields) {
+        const text = getTextIfFilled(formData.get(field.name));
 
         if (text) {
-            edits[field] = text;
+            edits[field.name] = text;
         }
     }
 
@@ -57,28 +27,6 @@ const getTextIfFilled = (field: FormDataEntryValue | null) => {
         return undefined;
     }
 }
-
-const checkIfAscii = (input: string) => {
-    const charArray = [...input];
-    const allAscii = charArray.every(char => char.charCodeAt(0) < 128);
-
-    return allAscii;
-}
-
-const readAsDataUrl = (fileToCheck: File) => 
-    new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-            if (typeof reader.result === "string") {
-                resolve(reader.result);
-            }
-        }
-        
-        reader.onerror = () => reject(new Error("Could not load EXIF"));
-
-        reader.readAsDataURL(fileToCheck);
-    });
-
 
 export default function ExifTest() {
     const [rollPhotos, setRollPhotos] = useState<RollPhoto[]>([]);
@@ -115,7 +63,7 @@ export default function ExifTest() {
 
         for (const file of jpegFiles) {
             try {
-                const dataUrl = await readAsDataUrl(file);
+                const dataUrl = await fileToDataUrl(file);
                 piexif.load(dataUrl);
                 readableFiles.push(file);
             } catch {
@@ -295,22 +243,12 @@ export default function ExifTest() {
                     <form onSubmit={handleApply} className="space-y-4 rounded-lg border p-4">
                         <h2 className="font-semibold">Edit selected photos</h2>
                         <div className="grid gap-4 sm:grid-cols-2">
-                            <div>
-                                <label htmlFor="camera-make" className="text-sm font-medium">Camera Make</label>
-                                <input id="camera-make" name="cameraMake" type="text" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-                            </div>
-                            <div>
-                                <label htmlFor="camera-model" className="text-sm font-medium">Camera Model</label>
-                                <input id="camera-model" name="cameraModel" type="text" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-                            </div>
-                            <div>
-                                <label htmlFor="lens" className="text-sm font-medium">Lens</label>
-                                <input id="lens" name="lens" type="text" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-                            </div>
-                            <div>
-                                <label htmlFor="film-stock" className="text-sm font-medium">Film Stock</label>
-                                <input id="film-stock" name="filmStock" type="text" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-                            </div>
+                            {fields.map((field) => (
+                                <div key={field.name}>
+                                    <label htmlFor={field.name} className="text-sm font-medium">{field.label}</label>
+                                    <input id={field.name} name={field.name} type="text" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                                </div>
+                            ))}
                         </div>
                         <button type="submit" className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Apply</button>
                     </form>
