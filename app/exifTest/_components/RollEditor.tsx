@@ -79,6 +79,12 @@ export default function RollEditor() {
     };
 
     const handlePhotoRemoval = (photoId: string) => {
+        const removedPhoto = rollPhotos.find((photo) => photo.id === photoId);
+
+        if (removedPhoto?.thumbnailUrl) {
+            URL.revokeObjectURL(removedPhoto.thumbnailUrl);
+        }
+
         setRollPhotos((prevRollPhotos) => prevRollPhotos.filter((photo) => photo.id !== photoId));
         setSelectedPhotoIds((prevPhotoIds) => prevPhotoIds.filter((id) => id !== photoId));
     }
