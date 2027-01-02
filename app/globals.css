@@ -3,59 +3,75 @@
 @tailwind utilities;
 
 :root {
-  --background: 0 0% 93.3%;
-  --foreground: 0 0% 10.2%;
-  --card: 0 0% 97.3%;
-  --card-foreground: 0 0% 10.2%;
+  --background: 0 0% 92.5%;
+  --foreground: 0 0% 8.6%;
+  --card: 0 0% 98.4%;
+  --card-foreground: 0 0% 8.6%;
   --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 10.2%;
+  --popover-foreground: 0 0% 8.6%;
   --tray: 0 0% 100%;
-  --primary: 231.2 61.5% 52.2%;
-  --primary-hover: 231.4 61.4% 44.7%;
+  --primary: 231.2 62% 52.5%;
+  --primary-hover: 231.3 59.3% 43.3%;
   --primary-foreground: 0 0% 100%;
+  --ink: 0 0% 8.6%;
+  --ink-hover: 0 0% 20%;
+  --ink-foreground: 0 0% 100%;
   --secondary: 0 0% 90.6%;
-  --secondary-foreground: 0 0% 10.2%;
-  --muted: 0 0% 0% / 0.06;
-  --muted-foreground: 0 0% 33.3%;
+  --secondary-foreground: 0 0% 8.6%;
+  --muted: 0 0% 0% / 0.042;
+  --muted-foreground: 0 0% 36.1%;
   --accent: 0 0% 0% / 0.06;
-  --accent-foreground: 0 0% 10.2%;
-  --changed: 230.4 100% 95.1%;
-  --changed-foreground: 231.1 61.3% 47.6%;
+  --accent-foreground: 0 0% 8.6%;
+  --press: 0 0% 0% / 0.1;
+  --changed: 230 100% 95.3%;
+  --changed-foreground: 231.2 60.3% 46.5%;
   --destructive: 3.2 71.3% 41%;
   --destructive-foreground: 0 0% 100%;
-  --border: 0 0% 0% / 0.2;
-  --input: 0 0% 0% / 0.2;
-  --ring: 231.2 61.5% 52.2%;
+  --border: 0 0% 0% / 0.11;
+  --input: 0 0% 0% / 0.11;
+  --outline: 0 0% 54.1%;
+  --ring: 231.2 62% 52.5%;
   --radius: 0.625rem;
   --page-margin: max(12px, calc((100vw - max(1600px, 83.333vw)) / 2 - 20px));
-  --lift: 0 0 0 1px rgb(0 0 0 / 0.24), 0 2px 6px rgb(0 0 0 / 0.16), 0 18px 46px -6px rgb(0 0 0 / 0.42);
+  --frame: 0 0 0 1px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.05);
+  --edge: 0 0 transparent;
+  --lift: 0 0 0 1px rgb(0 0 0 / 0.12), 0 2px 5px rgb(0 0 0 / 0.1), 0 16px 40px -8px rgb(0 0 0 / 0.36);
+  --button: inset 0 1px 0 rgb(255 255 255 / 0.16);
 }
 
 .dark {
-  --background: 0 0% 9.8%;
-  --foreground: 0 0% 95.3%;
-  --card: 0 0% 14.9%;
-  --card-foreground: 0 0% 95.3%;
-  --popover: 0 0% 24.7%;
-  --popover-foreground: 0 0% 95.3%;
-  --tray: 0 0% 21.2%;
-  --primary: 227.8 100% 80.8%;
-  --primary-hover: 227.8 100% 85.5%;
+  --background: 0 0% 7.8%;
+  --foreground: 0 0% 94.9%;
+  --card: 0 0% 12.5%;
+  --card-foreground: 0 0% 94.9%;
+  --popover: 0 0% 17.6%;
+  --popover-foreground: 0 0% 94.9%;
+  --tray: 0 0% 17.6%;
+  --primary: 227.6 100% 81%;
+  --primary-hover: 227.7 100% 85.7%;
   --primary-foreground: 230 60% 11.8%;
+  --ink: 0 0% 94.9%;
+  --ink-hover: 0 0% 100%;
+  --ink-foreground: 0 0% 8.6%;
   --secondary: 0 0% 22.7%;
-  --secondary-foreground: 0 0% 95.3%;
-  --muted: 0 0% 100% / 0.08;
-  --muted-foreground: 0 0% 79.6%;
-  --accent: 0 0% 100% / 0.08;
-  --accent-foreground: 0 0% 95.3%;
-  --changed: 227 14.3% 31.6%;
-  --changed-foreground: 229 100% 88.2%;
-  --destructive: 8.2 100% 82.7%;
+  --secondary-foreground: 0 0% 94.9%;
+  --muted: 0 0% 100% / 0.065;
+  --muted-foreground: 0 0% 69%;
+  --accent: 0 0% 100% / 0.085;
+  --accent-foreground: 0 0% 94.9%;
+  --press: 0 0% 100% / 0.14;
+  --changed: 230.3 23.9% 30.4%;
+  --changed-foreground: 228.2 100% 85.1%;
+  --destructive: 6.9 100% 82.9%;
   --destructive-foreground: 6.5 75.5% 9.6%;
-  --border: 0 0% 100% / 0.17;
-  --input: 0 0% 100% / 0.17;
-  --ring: 227.8 100% 80.8%;
-  --lift: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 1px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.3), 0 18px 46px -6px rgb(0 0 0 / 0.7);
+  --border: 0 0% 100% / 0.13;
+  --input: 0 0% 100% / 0.13;
+  --outline: 0 0% 54.9%;
+  --ring: 227.6 100% 81%;
+  --frame: 0 0 0 1px rgb(0 0 0 / 0.5);
+  --edge: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.045);
+  --lift: inset 0 1px 0 rgb(255 255 255 / 0.11), inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.6), 0 16px 40px -6px rgb(0 0 0 / 0.75);
+  --button: 0 0 transparent;
 }
 
 @layer base {
@@ -64,13 +80,27 @@
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    font-weight: 450;
     font-size: clamp(14px, 0.76vw, 17.5px);
     line-height: 1.45;
   }
 }
 
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+  animation-timing-function: ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition-duration: 0s !important;
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    transition: none !important;
+    animation: none !important;
   }
 }

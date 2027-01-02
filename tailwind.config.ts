@@ -20,13 +20,22 @@ const config = {
     extend: {
       fontFamily: {
         sans: ["var(--font-mona-sans)", "system-ui", "sans-serif"],
-        mono: ["var(--font-geist-mono)", "monospace"],
       },
       boxShadow: {
+        button: "var(--button)",
+        frame: "var(--frame)",
+        edge: "var(--edge)",
         lift: "var(--lift)",
       },
       colors: {
         tray: "hsl(var(--tray))",
+        press: "hsl(var(--press))",
+        outline: "hsl(var(--outline))",
+        ink: {
+          DEFAULT: "hsl(var(--ink))",
+          hover: "hsl(var(--ink-hover))",
+          foreground: "hsl(var(--ink-foreground))",
+        },
         changed: {
           DEFAULT: "hsl(var(--changed))",
           foreground: "hsl(var(--changed-foreground))",
@@ -71,6 +80,12 @@ const config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      transitionDuration: {
+        DEFAULT: "140ms",
+      },
+      transitionTimingFunction: {
+        DEFAULT: "cubic-bezier(.2, .7, .2, 1)",
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },
@@ -84,11 +99,33 @@ const config = {
           from: { opacity: "0", transform: "translateY(10px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
+        appear: {
+          from: { opacity: "0" },
+        },
+        pop: {
+          from: { opacity: "0", translate: "0 3px" },
+        },
+        bump: {
+          from: { opacity: "0.35" },
+        },
+        land: {
+          "0%": { color: "hsl(var(--changed-foreground))" },
+          "8%, 60%": { color: "hsl(var(--foreground))" },
+        },
+        seen: {
+          "0%, 100%": { opacity: "0" },
+          "8%, 60%": { opacity: "1" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         fadeIn: "fadeIn 0.5s ease-out",
+        appear: "appear 140ms cubic-bezier(.2, .7, .2, 1)",
+        pop: "pop 110ms cubic-bezier(.2, .7, .2, 1)",
+        bump: "bump 180ms cubic-bezier(.2, .7, .2, 1)",
+        land: "land 2.4s ease-out",
+        seen: "seen 2.4s ease-out",
       },
     },
   },

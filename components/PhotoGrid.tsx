@@ -1,16 +1,15 @@
-import { useCallback, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useState } from "react";
 import Image from "next/image";
-import { Check, CircleAlert, Pencil, X } from "lucide-react";
+import { Check, Pencil, X } from "lucide-react";
 import type { RollPhoto } from "@/app/types/types";
+import { fitCaption, type Caption } from "@/lib/captions";
 
 interface PhotoGridProps {
     photos: RollPhoto[];
     selectedPhotoIds: string[];
     highlightedPhotoIds: string[];
-    getSummary: (photo: RollPhoto) => string;
-    getMissingText: (photo: RollPhoto) => string | undefined;
-    hasPendingChange: (photo: RollPhoto) => boolean;
-    onPhotoClick: (photoId: string, isShiftHeld: boolean) => void;
+    getCaption: (photo: RollPhoto) => Caption;
+    onPhotoClick: (photoId: string) => void;
     onRemove: (photoId: string) => void;
 }
 
@@ -57,9 +56,7 @@ export default function PhotoGrid({
     photos,
     selectedPhotoIds,
     highlightedPhotoIds,
-    getSummary,
-    getMissingText,
-    hasPendingChange,
+    getCaption,
     onPhotoClick,
     onRemove,
 }: PhotoGridProps) {
@@ -68,11 +65,14 @@ export default function PhotoGrid({
     const measureGrid = useCallback((area: HTMLElement) => {
         const updateSize = () => {
             const isWide = window.innerWidth > 900;
+            const isPhone = window.innerWidth <= 620;
+            const smallestHeight = window.innerWidth <= 1080 ? 138 : 120;
+            const fittedHeight = Math.min(270, window.innerWidth * 0.09, window.innerHeight * 0.18);
 
             setGridSize({
-                width: area.clientWidth - (isWide ? 40 : 32),
-                rowHeight: Math.max(104, Math.min(250, window.innerWidth * 0.082, window.innerHeight * 0.165)),
-                gap: isWide ? 12 : 8,
+                width: area.clientWidth - (isWide ? 40 : 28),
+                rowHeight: isPhone ? 145 : Math.max(smallestHeight, fittedHeight),
+                gap: isWide ? 12 : isPhone ? 10 : 8,
             });
         };
         const observer = new ResizeObserver(updateSize);
@@ -84,12 +84,11 @@ export default function PhotoGrid({
 
     const aspectRatios = photos.map((photo) => photo.aspectRatio ?? DEFAULT_ASPECT_RATIO);
     const tileHeights = gridSize ? getTileHeights(aspectRatios, gridSize) : [];
-    const barSpace = selectedPhotoIds.length > 0 ? "pb-[258px] min-[621px]:pb-[152px] min-[901px]:pb-[164px] min-[1081px]:pb-[110px]" : "pb-14";
 
     return (
-        <main ref={measureGrid} aria-label="Photos" className="min-h-0 flex-1 overflow-hidden">
-            <div className={`h-full overflow-y-auto overflow-x-hidden pl-4 pt-1 [mask-image:linear-gradient(#000_calc(100%-52px),transparent_calc(100%-20px))] [scroll-padding:8px_0_258px] [scrollbar-color:color-mix(in_srgb,hsl(var(--foreground))_28%,transparent)_transparent] [scrollbar-width:thin] min-[621px]:[scroll-padding:8px_0_152px] min-[901px]:pl-5 min-[901px]:[scroll-padding:8px_0_164px] min-[1081px]:[scroll-padding:8px_0_110px] ${barSpace}`}>
-                <ul style={{ width: gridSize?.width }} className="flex flex-wrap gap-x-2 gap-y-3.5 min-[901px]:gap-x-3">
+        <main ref={measureGrid} aria-label="Photos" className="min-h-0 flex-1 overflow-hidden rounded-b-[14px]">
+            <div className="h-full overflow-y-auto overflow-x-hidden pb-[190px] pl-3.5 pt-[5px] [overflow-anchor:none] [scroll-padding:10px_0_190px] [scrollbar-color:hsl(var(--outline))_transparent] [scrollbar-width:thin] min-[621px]:pb-[154px] min-[621px]:[scroll-padding:10px_0_154px] min-[901px]:pl-5 min-[1081px]:pb-[100px] min-[1081px]:[scroll-padding:10px_0_100px]">
+                <ul style={{ width: gridSize?.width }} className="flex flex-wrap gap-x-2.5 gap-y-3 min-[621px]:gap-x-2 min-[901px]:gap-x-3 min-[901px]:gap-y-[13px]">
                     {gridSize && photos.map((photo, index) => (
                         <PhotoTile
                             key={photo.id}
@@ -98,9 +97,7 @@ export default function PhotoGrid({
                             isHighlighted={highlightedPhotoIds.includes(photo.id)}
                             width={aspectRatios[index] * tileHeights[index] - ROUNDING_ROOM}
                             height={tileHeights[index]}
-                            isPending={selectedPhotoIds.includes(photo.id) && hasPendingChange(photo)}
-                            summary={getSummary(photo)}
-                            missingText={getMissingText(photo)}
+                            caption={getCaption(photo)}
                             onPhotoClick={onPhotoClick}
                             onRemove={onRemove}
                         />
@@ -117,31 +114,26 @@ interface PhotoTileProps {
     isHighlighted: boolean;
     width: number;
     height: number;
-    isPending: boolean;
-    summary: string;
-    missingText?: string;
-    onPhotoClick: (photoId: string, isShiftHeld: boolean) => void;
+    caption: Caption;
+    onPhotoClick: (photoId: string) => void;
     onRemove: (photoId: string) => void;
 }
 
-function PhotoTile({ photo, isSelected, isHighlighted, width, height, isPending, summary, missingText, onPhotoClick, onRemove }: PhotoTileProps) {
+const captionStyles = {
+    normal: "",
+    missing: "font-[560] text-foreground",
+    pending: "font-semibold text-changed-foreground",
+};
+
+function PhotoTile({ photo, isSelected, isHighlighted, width, height, caption, onPhotoClick, onRemove }: PhotoTileProps) {
     const frameName = photo.file.name.replace(/\.[^.]+$/, "");
     const isPreviewed = isHighlighted && !isSelected;
-    const caption = isPending ? "Not applied yet" : missingText ?? summary;
-
-    const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
-        const tile = e.currentTarget.parentElement;
-
-        onPhotoClick(photo.id, e.shiftKey);
-
-        if (!isSelected) {
-            requestAnimationFrame(() => tile?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
-        }
-    };
+    const captionGap = width < 130 ? 6 : 8;
+    const { text, hasIcon, isTight } = fitCaption(caption, frameName, width, captionGap);
 
     const getRingStyle = () => {
-        if (isSelected) return "ring-[3px] ring-foreground ring-offset-2 ring-offset-card dark:ring-2";
-        if (isPreviewed) return "ring-[1.5px] ring-foreground/50 ring-offset-2 ring-offset-card";
+        if (isSelected) return "ring-2 ring-foreground ring-offset-2 ring-offset-card";
+        if (isPreviewed) return "ring-[1.5px] ring-outline ring-offset-2 ring-offset-card";
 
         return "";
     };
@@ -151,18 +143,18 @@ function PhotoTile({ photo, isSelected, isHighlighted, width, height, isPending,
             <button
                 type="button"
                 aria-pressed={isSelected}
-                aria-label={`${frameName}, ${caption === summary ? summary : `${summary}, ${caption.toLowerCase()}`}`}
+                aria-label={`${frameName}, ${caption.description}`}
                 style={{ height }}
-                onClick={handleClick}
-                className={`relative block w-full select-none rounded bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-ring ${getRingStyle()}`}
+                onClick={() => onPhotoClick(photo.id)}
+                className={`group/photo relative block w-full select-none rounded bg-muted transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-ring ${getRingStyle()}`}
             >
                 {photo.thumbnailUrl && (
                     <Image src={photo.thumbnailUrl} alt="" fill draggable={false} className="rounded object-cover" />
                 )}
                 <span
-                    className={`absolute bottom-2 right-2 grid size-6 place-items-center rounded-full ${isSelected ? "bg-[#161616] text-white shadow-[0_0_0_1.5px_#fff,0_1px_5px_rgb(0_0_0/0.4)] dark:bg-white dark:text-[#161616] dark:shadow-[0_0_0_1.5px_rgb(0_0_0/0.5),0_1px_5px_rgb(0_0_0/0.4)]" : `border-[1.5px] border-white/90 bg-black/30 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 ${isPreviewed ? "opacity-100" : "opacity-0"}`}`}
+                    className={`absolute bottom-2 right-2 grid size-[22px] place-items-center rounded-full transition-opacity ${isSelected ? "bg-[#161616] text-white shadow-[0_0_0_1.5px_#fff] dark:bg-white dark:text-[#161616] dark:shadow-[0_0_0_1.5px_rgb(0_0_0/0.55)]" : `border-[1.5px] border-white bg-black/30 group-focus-visible/photo:opacity-100 group-hover:opacity-100 ${isPreviewed ? "opacity-100" : "opacity-0"}`}`}
                 >
-                    {isSelected && <Check size={14} strokeWidth={2.5} />}
+                    {isSelected && <Check size={12} strokeWidth={4} />}
                 </span>
             </button>
 
@@ -170,48 +162,36 @@ function PhotoTile({ photo, isSelected, isHighlighted, width, height, isPending,
                 type="button"
                 aria-label={`Remove ${frameName}`}
                 onClick={() => onRemove(photo.id)}
-                className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/80 text-white opacity-0 transition-opacity focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/[0.78] text-white opacity-0 transition-opacity focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-hover:opacity-100 [@media(hover:none)]:size-[26px] [@media(hover:none)]:bg-black/60 [@media(hover:none)]:opacity-100"
             >
-                <X size={14} strokeWidth={2.2} />
+                <X size={14} strokeWidth={2.4} />
             </button>
 
-            <div className={`mt-2 flex h-[18px] items-center gap-1.5 whitespace-nowrap text-[13px] font-[450] leading-[18px] ${isSelected ? "text-foreground" : "text-muted-foreground"}`}>
-                <span className="truncate tabular-nums">{frameName}</span>
-                {isPending && (
-                    <StatusIcon text="Not applied yet" className="text-changed-foreground">
-                        <Pencil size={15} />
-                    </StatusIcon>
+            <div
+                aria-hidden="true"
+                title={caption.description}
+                style={{ gap: isTight || (caption.status === "pending" && width < 130) ? 5 : captionGap }}
+                className="mt-[7px] flex h-[18px] items-center whitespace-nowrap text-[13px] leading-[18px] text-muted-foreground"
+            >
+                <span className={`min-w-0 truncate tabular-nums transition-colors ${isSelected ? "text-foreground" : ""}`}>{frameName}</span>
+                {text && (
+                    <span className={`min-w-0 shrink-[999] truncate transition-colors ${captionStyles[caption.status]} ${caption.isApplied ? "animate-land motion-reduce:text-foreground" : ""} ${isTight ? "tracking-[-0.02em] [font-stretch:78%]" : ""}`}>
+                        {text}
+                    </span>
                 )}
-                {!isPending && missingText && (
-                    <StatusIcon text={missingText} className="text-[#3d3d3d] dark:text-[#e2e2e2]">
-                        <CircleAlert size={16} />
-                    </StatusIcon>
+                {hasIcon && (
+                    <span className={`relative h-3 shrink-0 ${caption.isApplied ? "w-3" : "w-[11px]"} ${width < 130 ? "-ml-0.5" : "-ml-1"}`}>
+                        <Pencil
+                            size={11}
+                            strokeWidth={2.6}
+                            className={`absolute left-0 top-0 animate-appear text-changed-foreground transition-opacity ${caption.isApplied ? "opacity-0" : ""}`}
+                        />
+                        {caption.isApplied && (
+                            <Check size={12} strokeWidth={3.4} className="absolute left-0 top-0 animate-seen text-foreground opacity-0 motion-reduce:opacity-100" />
+                        )}
+                    </span>
                 )}
-                <span aria-hidden="true" className={`min-w-0 flex-1 truncate opacity-0 transition-opacity [@media(hover:none)]:opacity-100 ${isPending || missingText ? "" : "group-focus-within:opacity-100 group-hover:opacity-100"}`}>
-                    {caption}
-                </span>
             </div>
         </li>
-    );
-}
-
-interface StatusIconProps {
-    text: string;
-    className: string;
-    children: ReactNode;
-}
-
-function StatusIcon({ text, className, children }: StatusIconProps) {
-    return (
-        <span className={`group/status relative grid size-[22px] shrink-0 place-items-center ${className}`}>
-            {children}
-            <span className="sr-only">{text}</span>
-            <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -left-1.5 bottom-full z-10 mb-1 hidden rounded-lg bg-[#1c1c1c] px-[11px] py-1.5 text-[13px] font-medium leading-[19px] text-white shadow-[0_4px_14px_rgb(0_0_0/0.35)] min-[901px]:group-hover/status:block dark:bg-[#f0f0f0] dark:text-[#161616]"
-            >
-                {text}
-            </span>
-        </span>
     );
 }

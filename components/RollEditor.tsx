@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import type { ExifFields, Message, RollPhoto } from "@/app/types/types";
+import { getCaption, getRollDetails } from "@/lib/captions";
 import { readJpegFiles } from "@/lib/files";
-import { getLensGroups } from "@/lib/lenses";
+import { getLensGroups, renameLensSlot, type LensSlot } from "@/lib/lenses";
 import { createThumbnail } from "@/lib/thumbnail";
-import { getMissingText, getPendingFieldNames, getPhotoSummary, getRollSummary, hasChanges, trimValues } from "@/lib/values";
+import { canApplyEdits, getPendingFieldNames, getPhotoValues, getRollSummary, hasChanges, trimValues } from "@/lib/values";
 import DownloadPanel from "./DownloadPanel";
 import EditBar from "./EditBar";
 import PhotoGrid from "./PhotoGrid";
 import RollHeader from "./RollHeader";
-import SampleRoll from "./SampleRoll";
 import SetupRow from "./SetupRow";
 import TopBar from "./TopBar";
 import UploadScreen from "./UploadScreen";
@@ -20,28 +20,45 @@ const messageStyles = {
     warning: "border-amber-500 text-amber-500",
 };
 
+interface Selection {
+    values: ExifFields[];
+    pendingEdits: ExifFields;
+    isApplied: boolean;
+}
+
 export default function RollEditor() {
     const [rollPhotos, setRollPhotos] = useState<RollPhoto[]>([]);
+    const [loadProgress, setLoadProgress] = useState<number | null>(null);
     const [message, setMessage] = useState<Message | null>(null);
     const [selectedPhotoIds, setSelectedPhotoIds] = useState<string[]>([]);
     const [pendingEdits, setPendingEdits] = useState<ExifFields>({});
     const [hoveredLens, setHoveredLens] = useState<string | null>(null);
+    const [appliedPhotoIds, setAppliedPhotoIds] = useState<string[]>([]);
+    const [lastSelection, setLastSelection] = useState<Selection>({ values: [], pendingEdits: {}, isApplied: false });
+    const [lensSlots, setLensSlots] = useState<LensSlot[]>([]);
     
     const selectedPhotos = rollPhotos.filter((photo) => selectedPhotoIds.includes(photo.id));
-    const lensGroups = getLensGroups(rollPhotos);
+    const lensGroups = getLensGroups(rollPhotos, lensSlots);
+    const selectedValues = selectedPhotos.map(getPhotoValues);
+    const selection: Selection = { values: selectedValues, pendingEdits, isApplied: appliedPhotoIds.length > 0 };
 
     const handleFilesPicked = async (pickedFiles: File[]) => {
         setMessage(null);
+        setLensSlots(lensGroups);
+        setLoadProgress(0);
 
-        const { readableFiles, rejectedFiles } = await readJpegFiles(pickedFiles);
+        const { readableFiles, rejectedFiles } = await readJpegFiles(pickedFiles, setLoadProgress);
+
+        setLoadProgress(null);
 
         if (rejectedFiles.length > 0) {
             setMessage({ type: "error", text: `Skipped files: ${rejectedFiles.map((file) => `${file.name} - ${file.reason}`).join(", ")}` });
         }
 
-        const newPhotos: RollPhoto[] = readableFiles.map((file) => ({
+        const newPhotos: RollPhoto[] = readableFiles.map(({ file, existingValues }) => ({
             id: crypto.randomUUID(),
             file: file,
+            existingValues,
             edits: {},
         }));
 
@@ -65,23 +82,35 @@ export default function RollEditor() {
     const handleApply = () => {
         const trimmedEdits = trimValues(pendingEdits);
 
-        setRollPhotos((prevRollPhotos) =>
-            prevRollPhotos.map((photo) =>
-                selectedPhotoIds.includes(photo.id) 
-                ? { ...photo, 
-                    edits: { ...photo.edits, ...trimmedEdits }
-                }
-                : photo
-            )
+        const editedPhotos = rollPhotos.map((photo) =>
+            selectedPhotoIds.includes(photo.id) 
+            ? { ...photo, 
+                edits: { ...photo.edits, ...trimmedEdits }
+            }
+            : photo
         );
 
+        const changedPhotos = selectedPhotos.filter((photo) => hasChanges(getPhotoValues(photo), trimmedEdits));
+
+        setRollPhotos(editedPhotos);
         setPendingEdits({});
+        setAppliedPhotoIds(changedPhotos.map((photo) => photo.id));
+        setLensSlots(renameLensSlot(lensGroups, selectedPhotoIds, trimmedEdits.lens));
+
+        return editedPhotos;
+    }
+
+    const handlePendingEditsChange = (newPendingEdits: ExifFields) => {
+        setPendingEdits(newPendingEdits);
+        setAppliedPhotoIds([]);
     }
 
     const updateSelection = (newPhotoIds: string[]) => {
         setSelectedPhotoIds(newPhotoIds);
+        setAppliedPhotoIds([]);
 
         if (newPhotoIds.length === 0) {
+            setLastSelection(selection);
             setPendingEdits({});
         }
     }
@@ -101,6 +130,7 @@ export default function RollEditor() {
             URL.revokeObjectURL(removedPhoto.thumbnailUrl);
         }
 
+        setLensSlots(lensGroups);
         setRollPhotos((prevRollPhotos) => prevRollPhotos.filter((photo) => photo.id !== photoId));
         updateSelection(selectedPhotoIds.filter((id) => id !== photoId));
     }
@@ -117,7 +147,9 @@ export default function RollEditor() {
         updateSelection(isAllSelected ? otherPhotoIds : [...otherPhotoIds, ...lensPhotoIds]);
     };
 
-    const rollValues = rollPhotos.map((photo) => photo.edits);
+    const rollValues = rollPhotos.map(getPhotoValues);
+    const shownSelection = selectedPhotos.length > 0 ? selection : lastSelection;
+    const rollDetails = getRollDetails(rollValues);
 
     return (
         <div className="flex h-dvh flex-col">
@@ -130,17 +162,16 @@ export default function RollEditor() {
             )}
 
             {rollPhotos.length === 0 ? (
-                <>
-                    {process.env.NODE_ENV === "development" && <SampleRoll onFilesPicked={handleFilesPicked} />}
-                    <UploadScreen onFilesPicked={handleFilesPicked} />
-                </>
+                <UploadScreen loadProgress={loadProgress} onFilesPicked={handleFilesPicked} />
             ) : (
-                <div className="relative mx-1.5 mb-1.5 flex min-h-0 flex-1 flex-col rounded-[14px] bg-card pt-3.5 shadow-[0_0_0_1px_hsl(var(--border))] min-[901px]:mx-[--page-margin] min-[901px]:mb-3">
+                <div className="relative mx-1.5 mb-1.5 flex min-h-0 flex-1 flex-col rounded-[14px] bg-card shadow-frame after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-edge min-[901px]:mx-[--page-margin] min-[901px]:mb-3">
                     <RollHeader totalCount={rollPhotos.length} rollSummary={getRollSummary(rollValues)} onFilesPicked={handleFilesPicked}>
                         <DownloadPanel
                             rollPhotos={rollPhotos}
                             selectedPhotos={selectedPhotos}
-                            pendingFieldNames={getPendingFieldNames(selectedPhotos.map((photo) => photo.edits), pendingEdits)}
+                            pendingFieldNames={getPendingFieldNames(selectedValues, pendingEdits)}
+                            canApplyEdits={canApplyEdits(selectedValues, pendingEdits)}
+                            onApply={handleApply}
                             onMessageChange={setMessage}
                         />
                     </RollHeader>
@@ -148,6 +179,7 @@ export default function RollEditor() {
                         setups={lensGroups.map((group) => ({
                             id: group.name,
                             name: group.name,
+                            previousNames: group.previousNames,
                             description: group.hasNoLens ? "no lens" : group.name,
                             photoCount: group.photoIds.length,
                             selectedCount: group.photoIds.filter((id) => selectedPhotoIds.includes(id)).length,
@@ -163,22 +195,25 @@ export default function RollEditor() {
                         photos={rollPhotos}
                         selectedPhotoIds={selectedPhotoIds}
                         highlightedPhotoIds={lensGroups.find((group) => group.name === hoveredLens)?.photoIds ?? []}
-                        getSummary={(photo) => getPhotoSummary(photo.edits, rollValues)}
-                        getMissingText={(photo) => getMissingText(photo.edits)}
-                        hasPendingChange={(photo) => hasChanges(photo.edits, pendingEdits)}
+                        getCaption={(photo) => getCaption(
+                            getPhotoValues(photo),
+                            selectedPhotoIds.includes(photo.id) ? pendingEdits : {},
+                            appliedPhotoIds.includes(photo.id),
+                            rollDetails,
+                        )}
                         onPhotoClick={handleTogglePhotoSelection}
                         onRemove={handlePhotoRemoval}
                     />
-                    {selectedPhotos.length > 0 && (
-                        <EditBar
-                            selectedValues={selectedPhotos.map((photo) => photo.edits)}
-                            rollValues={rollValues}
-                            pendingEdits={pendingEdits}
-                            onPendingEditsChange={setPendingEdits}
-                            onApply={handleApply}
-                            onClearSelection={() => updateSelection([])}
-                        />
-                    )}
+                    <EditBar
+                        isOpen={selectedPhotos.length > 0}
+                        selectedValues={shownSelection.values}
+                        rollValues={rollValues}
+                        pendingEdits={shownSelection.pendingEdits}
+                        onPendingEditsChange={handlePendingEditsChange}
+                        isApplied={shownSelection.isApplied}
+                        onApply={handleApply}
+                        onClearSelection={() => updateSelection([])}
+                    />
                 </div>
             )}
         </div>

@@ -21,7 +21,7 @@ const DropdownMenuContent = ({
       sideOffset={sideOffset}
       collisionPadding={8}
       className={cn(
-        "z-50 rounded-[13px] bg-popover p-2 text-popover-foreground shadow-lift outline-none",
+        "z-50 animate-pop rounded-[13px] bg-popover p-[7px] text-popover-foreground shadow-lift outline-none",
         className
       )}
       {...props}
@@ -35,7 +35,7 @@ const DropdownMenuItem = ({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item>) => (
   <DropdownMenuPrimitive.Item
     className={cn(
-      "flex min-h-[42px] cursor-pointer select-none items-center justify-between gap-9 whitespace-nowrap rounded-[9px] px-3 outline-none data-[highlighted]:bg-accent",
+      "flex min-h-9 cursor-pointer select-none items-center justify-between gap-[26px] whitespace-nowrap rounded-md px-[11px] font-medium outline-none data-[highlighted]:bg-accent",
       className
     )}
     {...props}

@@ -1,4 +1,4 @@
-import type { ExifFields } from "@/app/types/types";
+import type { ExifFields, RollPhoto } from "@/app/types/types";
 import { checkIfAscii } from "@/lib/exif";
 
 export interface ValueCount {
@@ -8,6 +8,8 @@ export interface ValueCount {
 }
 
 export const fieldNames = ["cameraMake", "cameraModel", "lens", "filmStock"] as const;
+
+export const getPhotoValues = (photo: RollPhoto): ExifFields => ({ ...photo.existingValues, ...photo.edits });
 
 export const formatPhotoCount = (count: number) => `${count} ${count === 1 ? "photo" : "photos"}`;
 
@@ -35,7 +37,11 @@ export const getCompleteSetups = (valuesList: ExifFields[]) =>
     countValues(valuesList.filter((values) => fieldNames.every((name) => values[name])), [...fieldNames]);
 
 export const hasChanges = (values: ExifFields, pendingEdits: ExifFields) =>
-    fieldNames.some((name) => pendingEdits[name] !== undefined && (values[name] ?? "") !== pendingEdits[name]);
+    fieldNames.some((name) => {
+        const pendingValue = pendingEdits[name]?.trim();
+
+        return pendingValue !== undefined && (values[name] ?? "") !== pendingValue;
+    });
 
 export const getPendingFieldNames = (selectedValues: ExifFields[], pendingEdits: ExifFields) => {
     const isPending = (name: keyof ExifFields) =>
@@ -52,35 +58,22 @@ export const canApplyEdits = (selectedValues: ExifFields[], pendingEdits: ExifFi
     selectedValues.some((values) => hasChanges(values, pendingEdits)) &&
     Object.values(pendingEdits).every((value) => checkIfAscii(value ?? ""));
 
-export const getMissingText = (values: ExifFields) => {
-    const missingNames = [
-        !(values.cameraMake && values.cameraModel) && "camera",
-        !values.lens && "lens",
-        !values.filmStock && "film",
-    ].filter((name) => name !== false);
+export const getMissingNames = (values: ExifFields) => [
+    !(values.cameraMake && values.cameraModel) && "camera",
+    !values.lens && "lens",
+    !values.filmStock && "film",
+].filter((name) => name !== false);
 
-    return missingNames.length > 0
-        ? `No ${new Intl.ListFormat("en", { type: "disjunction" }).format(missingNames)}`
-        : undefined;
-}
+export const isUntagged = (values: ExifFields) => getMissingNames(values).length === 3;
 
-export const getPhotoSummary = (values: ExifFields, rollValues: ExifFields[]) => {
-    const camera = joinValues(values, ["cameraMake", "cameraModel"]);
-    const commonCamera = countValues(rollValues, ["cameraMake", "cameraModel"])[0]?.text;
-    const commonFilm = countValues(rollValues, ["filmStock"])[0]?.text;
-
-    return [
-        values.lens || "No lens",
-        camera !== commonCamera && (camera || "No camera"),
-        (values.filmStock ?? "") !== commonFilm && (values.filmStock || "No film"),
-    ].filter(Boolean).join(", ");
-}
+export const getFocalLength = (lens?: string) => lens?.match(/\d+(?:-\d+)?\s?mm/i)?.[0];
 
 export const getRollSummary = (valuesList: ExifFields[]) => {
     const cameras = countValues(valuesList, ["cameraMake", "cameraModel"]);
     const films = countValues(valuesList, ["filmStock"]);
 
-    if (![...cameras, ...films].some(({ text }) => text)) return "";
+    if (valuesList.every(isUntagged)) return "No camera, lens or film";
+    if (![...cameras, ...films].some(({ text }) => text)) return "No camera or film";
 
     return [
         cameras.length > 1 ? `${cameras.length} cameras` : cameras[0]?.text || "No camera",

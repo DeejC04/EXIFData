@@ -1,5 +1,5 @@
 import piexif from "piexifjs";
-import { RollPhoto } from "@/app/types/types";
+import { ExifFields, RollPhoto } from "@/app/types/types";
 
 export const fields = [
     { name: "cameraMake", label: "Camera Make", group: "0th", tag: piexif.ImageIFD.Make },
@@ -39,6 +39,8 @@ export const writeEditsToPhoto = async (photoToEdit: RollPhoto) => {
 
         if (editValue) {
             group[field.tag] = editValue;
+        } else if (editValue === "") {
+            delete group[field.tag];
         }
     }
 
@@ -47,4 +49,22 @@ export const writeEditsToPhoto = async (photoToEdit: RollPhoto) => {
 
     const response = await fetch(finalDataUrl);
     return response.blob();
+}
+
+export const getExistingValues = (exifObj: ReturnType<typeof piexif.load>) => {
+    const existingValues: ExifFields = {};
+
+    for (const field of fields) {
+        const value = exifObj[field.group]?.[field.tag];
+
+        if (typeof value !== "string") continue;
+
+        const cleanValue = value.replaceAll("\0", "").trim();
+
+        if (cleanValue) {
+            existingValues[field.name] = cleanValue;
+        }
+    }
+
+    return existingValues;
 }
