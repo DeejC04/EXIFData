@@ -60,5 +60,5 @@ export const createThumbnail = async (file: File) => {
     const canvas = shrinkImage(image);
     const blob = await canvasToJpeg(canvas);
 
-    return URL.createObjectURL(blob);
+    return { thumbnailUrl: URL.createObjectURL(blob), aspectRatio: canvas.width / canvas.height };
 }
