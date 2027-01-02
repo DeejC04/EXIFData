@@ -3,7 +3,7 @@ import type { ExifFields } from "@/app/types/types";
 import { fileToDataUrl, writeEditsToPhoto } from "@/lib/exif";
 
 interface SampleRollProps {
-    onFilesPicked: (files: File[]) => void;
+    onFilesPicked: (files: File[]) => Promise<void>;
 }
 
 const pictureIds = [
@@ -46,7 +46,7 @@ export default function SampleRoll({ onFilesPicked }: SampleRollProps) {
 
         try {
             const numbers = pictureIds.map((_, index) => index + 1);
-            onFilesPicked(await Promise.all(numbers.map(createSampleFile)));
+            await onFilesPicked(await Promise.all(numbers.map(createSampleFile)));
         } finally {
             isLoading = false;
         }

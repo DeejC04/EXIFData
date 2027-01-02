@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Upload } from "lucide-react";
+import { Check, ChevronDown, Upload } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { formatPhotoCount } from "@/lib/values";
@@ -18,6 +18,8 @@ export interface ExportButtonProps {
     pendingFieldNames: string[];
     canApplyEdits: boolean;
     exportProgress: { done: number; total: number } | null;
+    finishedCount: number;
+    isRollUntagged: boolean;
     onExport: (scope: ExportScope) => void;
     onApplyAndExport: (scope: ExportScope) => { needsQuestion: boolean };
 }
@@ -44,6 +46,8 @@ export default function ExportButton({
     pendingFieldNames,
     canApplyEdits,
     exportProgress,
+    finishedCount,
+    isRollUntagged,
     onExport,
     onApplyAndExport,
 }: ExportButtonProps) {
@@ -51,6 +55,8 @@ export default function ExportButton({
 
     const hasSelection = selectedCount > 0;
     const isExporting = exportProgress !== null;
+    const isFinished = finishedCount > 0 && !isExporting;
+    const hasMenu = hasSelection && !isExporting && !isFinished;
 
     const photoCount = question?.scope === "all" ? totalCount : selectedCount;
 
@@ -85,48 +91,49 @@ export default function ExportButton({
     };
 
     const focusStyle = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-    const colorStyle = hasSelection
-        ? "bg-black/[0.07] font-medium hover:bg-black/[0.13] data-[state=open]:bg-black/[0.13] dark:bg-white/[0.09] dark:hover:bg-white/[0.17] dark:data-[state=open]:bg-white/[0.17]"
-        : "bg-primary font-medium text-primary-foreground hover:bg-primary-hover";
+    const colorStyle = hasSelection || isExporting || isFinished || isRollUntagged
+        ? "bg-accent font-[550] hover:bg-press data-[state=open]:bg-press"
+        : "bg-ink font-semibold text-ink-foreground shadow-button hover:bg-ink-hover";
 
     return (
         <Popover open={question !== null} onOpenChange={(isOpen) => { if (!isOpen) setQuestion(null); }}>
             <PopoverAnchor asChild>
-                <div className="flex gap-0.5">
+                <div className="flex min-w-[12.6em] gap-0.5 min-[901px]:min-w-[15.2em]">
                     <button
                         type="button"
                         disabled={isExporting}
                         onClick={() => startExport(hasSelection ? "selected" : "all")}
-                        className={`flex min-h-10 items-center justify-center gap-2 whitespace-nowrap px-[11px] tabular-nums transition-colors min-[621px]:px-4 min-[901px]:min-w-[10.4em] ${focusStyle} ${colorStyle} ${hasSelection ? "rounded-l-[9px] rounded-r-[2px]" : "rounded-[9px]"}`}
+                        className={`flex min-h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap px-2.5 tabular-nums min-[901px]:px-4 ${focusStyle} ${colorStyle} ${hasMenu ? "rounded-l-[9px] rounded-r-[3px]" : "rounded-[9px]"}`}
                     >
-                        <Upload size={14} strokeWidth={2.6} className="mx-px hidden min-[901px]:block" />
+                        {isFinished && <Check size={15} strokeWidth={3} />}
+                        {!isExporting && !isFinished && <Upload size={14} strokeWidth={2.6} className="hidden min-[901px]:block" />}
                         {isExporting && `Writing ${exportProgress.done} of ${exportProgress.total}`}
-                        {!isExporting && (hasSelection ? `Export ${formatPhotoCount(selectedCount)}` : "Export all")}
+                        {isFinished && `${finishedCount} ${finishedCount === 1 ? "copy" : "copies"} ready`}
+                        {!isExporting && !isFinished && (hasSelection ? `Export ${formatPhotoCount(selectedCount)}` : "Export all")}
                     </button>
-                    {hasSelection && (
+                    {hasMenu && (
                         <DropdownMenu modal={false}>
                             <DropdownMenuTrigger
-                                disabled={isExporting}
                                 aria-label="More export choices"
-                                className={`grid min-h-10 w-8 place-items-center rounded-l-[2px] rounded-r-[9px] transition-colors min-[621px]:w-9 ${focusStyle} ${colorStyle}`}
+                                className={`grid min-h-10 w-[34px] place-items-center rounded-l-[3px] rounded-r-[9px] min-[901px]:w-9 ${focusStyle} ${colorStyle}`}
                             >
                                 <ChevronDown size={14} strokeWidth={2.4} />
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" onCloseAutoFocus={(e) => { if (question) e.preventDefault(); }}>
+                            <DropdownMenuContent align="end" sideOffset={7} className="min-w-[15em]" onCloseAutoFocus={(e) => { if (question) e.preventDefault(); }}>
                                 <DropdownMenuItem onSelect={() => startExport("all")}>
                                     Export all
-                                    <span className="tabular-nums text-muted-foreground">{formatPhotoCount(totalCount)}</span>
+                                    <span className="font-[450] tabular-nums text-muted-foreground">{formatPhotoCount(totalCount)}</span>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
                 </div>
             </PopoverAnchor>
-            <PopoverContent key={question?.type} align="end" aria-labelledby="export-question" className="p-4">
-                <h3 id="export-question" className="font-semibold">
+            <PopoverContent key={question?.type} align="end" sideOffset={7} aria-labelledby="export-question" className="w-[23.5em] max-w-[calc(100vw-32px)] p-[17px] max-[620px]:translate-x-0.5">
+                <h3 id="export-question" className="text-[1.05em] font-[620]">
                     {question?.type === "withoutMetadata" ? `Export ${formatPhotoCount(photoCount)}?` : "Apply changes first?"}
                 </h3>
-                <p className="mb-3.5 mt-[3px] max-w-[23em] text-muted-foreground">
+                <p className="mb-[15px] mt-[3px] text-muted-foreground">
                     {question?.type === "withoutMetadata"
                         ? getWithoutMetadataText(photoCount, withoutMetadataCounts[question.scope])
                         : getPendingText(pendingFieldNames, selectedCount)}
@@ -135,15 +142,16 @@ export default function ExportButton({
                     <button
                         type="button"
                         onClick={() => question?.type === "unapplied" ? exportWithoutApplying(question.scope) : setQuestion(null)}
-                        className={`min-h-10 whitespace-nowrap rounded-[9px] bg-accent px-[13px] transition-colors hover:bg-black/[0.13] dark:hover:bg-white/[0.17] ${focusStyle}`}
+                        className={`min-h-10 whitespace-nowrap rounded-[9px] bg-accent px-3.5 font-[550] hover:bg-press ${focusStyle}`}
                     >
                         {question?.type === "withoutMetadata" ? "Cancel" : `Export without ${pendingFieldNames.length === 1 ? "it" : "them"}`}
                     </button>
                     <button
                         type="button"
+                        autoFocus
                         disabled={question?.type === "unapplied" && !canApplyEdits}
                         onClick={confirmExport}
-                        className={`min-h-10 whitespace-nowrap rounded-[9px] bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:bg-accent disabled:font-medium disabled:text-muted-foreground ${focusStyle}`}
+                        className={`min-h-10 whitespace-nowrap rounded-[9px] px-3.5 shadow-button disabled:bg-accent disabled:font-medium disabled:text-muted-foreground disabled:shadow-none ${question?.type === "withoutMetadata" ? "bg-ink font-semibold text-ink-foreground hover:bg-ink-hover" : "bg-primary font-[620] text-primary-foreground hover:bg-primary-hover"} ${focusStyle}`}
                     >
                         {question?.type === "withoutMetadata" ? "Export" : "Apply and export"}
                     </button>

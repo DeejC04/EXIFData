@@ -23,7 +23,7 @@ const PopoverContent = ({
       sideOffset={sideOffset}
       collisionPadding={8}
       className={cn(
-        "z-50 rounded-[13px] bg-popover p-2 text-popover-foreground shadow-lift outline-none",
+        "z-50 rounded-[13px] bg-popover p-[7px] text-popover-foreground shadow-lift outline-none",
         className
       )}
       {...props}

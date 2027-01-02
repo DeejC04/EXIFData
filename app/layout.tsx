@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Mona_Sans } from "next/font/google";
+import { Mona_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 
@@ -7,11 +7,6 @@ const monaSans = Mona_Sans({
   subsets: ["latin"],
   axes: ["wdth"],
   variable: "--font-mona-sans",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
 });
 
 export const metadata: Metadata = {
@@ -25,7 +20,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${monaSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={monaSans.variable} suppressHydrationWarning>
       <body>
         <ThemeProvider
           attribute="class"

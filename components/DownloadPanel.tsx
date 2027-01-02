@@ -3,7 +3,7 @@ import { downloadZip } from "client-zip";
 import type { Message, RollPhoto } from "@/app/types/types";
 import { writeEditsToPhoto } from "@/lib/exif";
 import { downloadBlob } from "@/lib/files";
-import { hasChanges } from "@/lib/values";
+import { getPhotoValues, hasChanges, isUntagged } from "@/lib/values";
 import { generateEditedPhotos, getExportMessage } from "@/lib/zip";
 import ExportButton, { type ExportScope } from "./ExportButton";
 
@@ -16,11 +16,26 @@ interface DownloadPanelProps {
     onMessageChange: (message: Message | null) => void;
 }
 
+const FINISHED_DURATION = 4000;
+
 const countWithoutMetadata = (photos: RollPhoto[]) =>
     photos.filter((photo) => !hasChanges(photo.existingValues, photo.edits)).length;
 
 export default function DownloadPanel({ rollPhotos, selectedPhotos, pendingFieldNames, canApplyEdits, onApply, onMessageChange }: DownloadPanelProps) {
     const [exportProgress, setExportProgress] = useState<{ done: number; total: number } | null>(null);
+
+    const [finishedExport, setFinishedExport] = useState<{ count: number; selectionKey: string } | null>(null);
+
+    const selectionKey = selectedPhotos.map((photo) => photo.id).join();
+
+    const showFinishedExport = (count: number) => {
+        const newFinishedExport = { count, selectionKey };
+
+        setFinishedExport(newFinishedExport);
+        setTimeout(() => {
+            setFinishedExport((prevExport) => prevExport === newFinishedExport ? null : prevExport);
+        }, FINISHED_DURATION);
+    }
 
     const downloadSingleFile = async (photo: RollPhoto) => {
         onMessageChange(null);
@@ -28,6 +43,7 @@ export default function DownloadPanel({ rollPhotos, selectedPhotos, pendingField
         try {
             const blob = await writeEditsToPhoto(photo);
             downloadBlob(blob, photo.file.name);
+            showFinishedExport(1);
         } catch {
             onMessageChange({ type: "error", text: `Could not add metadata to ${photo.file.name}` });
         }
@@ -45,6 +61,7 @@ export default function DownloadPanel({ rollPhotos, selectedPhotos, pendingField
 
             if (failedPhotos.length < photos.length) {
                 downloadBlob(blob, "photos.zip");
+                showFinishedExport(photos.length - failedPhotos.length);
             }
 
             onMessageChange(getExportMessage(failedPhotos, photos.length));
@@ -99,6 +116,8 @@ export default function DownloadPanel({ rollPhotos, selectedPhotos, pendingField
             pendingFieldNames={pendingFieldNames}
             canApplyEdits={canApplyEdits}
             exportProgress={exportProgress}
+            finishedCount={finishedExport?.selectionKey === selectionKey ? finishedExport.count : 0}
+            isRollUntagged={rollPhotos.every((photo) => isUntagged(getPhotoValues(photo)))}
             onExport={handleExport}
             onApplyAndExport={handleApplyAndExport}
         />

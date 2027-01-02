@@ -20,13 +20,22 @@ const config = {
     extend: {
       fontFamily: {
         sans: ["var(--font-mona-sans)", "system-ui", "sans-serif"],
-        mono: ["var(--font-geist-mono)", "monospace"],
       },
       boxShadow: {
+        button: "var(--button)",
+        frame: "var(--frame)",
+        edge: "var(--edge)",
         lift: "var(--lift)",
       },
       colors: {
         tray: "hsl(var(--tray))",
+        press: "hsl(var(--press))",
+        outline: "hsl(var(--outline))",
+        ink: {
+          DEFAULT: "hsl(var(--ink))",
+          hover: "hsl(var(--ink-hover))",
+          foreground: "hsl(var(--ink-foreground))",
+        },
         changed: {
           DEFAULT: "hsl(var(--changed))",
           foreground: "hsl(var(--changed-foreground))",

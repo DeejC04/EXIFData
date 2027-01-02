@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ChevronDown, Plus, Undo2 } from "lucide-react";
 import type { ExifFields } from "@/app/types/types";
 import { checkIfAscii } from "@/lib/exif";
-import { countValues, formatPhotoCount, setPendingValues, withoutFields } from "@/lib/values";
+import { countValues, formatPhotoCount, getFocalLength, setPendingValues, withoutFields } from "@/lib/values";
 
 export interface FieldInput {
     name: keyof ExifFields;
@@ -15,7 +15,6 @@ interface EditFieldProps {
     label: string;
     inputs: FieldInput[];
     className: string;
-    listClassName: string;
     selectedValues: ExifFields[];
     suggestedValues: ExifFields[];
     pendingEdits: ExifFields;
@@ -39,7 +38,6 @@ export default function EditField({
     label,
     inputs,
     className,
-    listClassName,
     selectedValues,
     suggestedValues,
     pendingEdits,
@@ -60,12 +58,12 @@ export default function EditField({
     const searchText = list?.isFiltering ? (pendingEdits[list.inputName] ?? "").trim() : "";
     const activeName = list?.inputName ?? names[0];
 
-    const currentOptions: Option[] = isMixed
+    const currentOptions: Option[] = isMixed && !searchText
         ? currentCounts.map(({ values, text, count }) => ({ values, text: text || "Not set", note: formatPhotoCount(count) }))
         : [];
 
     const previousOptions: Option[] = countValues(suggestedValues, names)
-        .filter(({ text }) => text && !(isMixed && currentCounts.some((current) => current.text === text)))
+        .filter(({ text }) => text && !currentOptions.some((current) => current.text === text))
         .filter(({ values }) => (values[activeName] ?? "").toLowerCase().includes(searchText.toLowerCase()))
         .sort((a, b) => a.text.localeCompare(b.text, "en", { numeric: true }))
         .map(({ values, text }) => ({ values, text, note: !isMixed && currentCounts[0]?.text === text ? "Now" : undefined }));
@@ -78,18 +76,23 @@ export default function EditField({
     const options = [...currentOptions, ...previousOptions, ...newTextOptions];
     const isListVisible = list !== null && options.length > 0;
 
-    const getLabelText = () => {
+    const oldText = isMixed ? "mixed" : currentCounts[0]?.text;
+    const shortOldText = (names.includes("lens") && getFocalLength(oldText)) || oldText;
+
+    const renderLabel = () => {
         if (isInvalid) return "Plain letters only";
-        if (!isChanged) return label;
-        if (isMixed) return `${label}, was mixed`;
+        if (!isChanged || !oldText) return label;
 
-        const oldText = currentCounts[0]?.text;
-
-        return oldText ? `${label}, was ${oldText}` : label;
+        return (
+            <>
+                {label}, was <span className="max-[620px]:hidden">{oldText}</span>
+                <span className="min-[621px]:hidden">{shortOldText}</span>
+            </>
+        );
     };
 
     const getPlaceholder = (input: FieldInput) => {
-        if (pendingEdits[input.name] !== undefined) return "Clears it";
+        if (pendingEdits[input.name] !== undefined) return "Cleared";
 
         return isMixed ? "Mixed" : input.emptyText;
     };
@@ -184,17 +187,17 @@ export default function EditField({
             role="option"
             aria-selected={list?.highlightedIndex === index}
             onClick={() => chooseOption(option)}
-            className={`flex min-h-9 cursor-pointer items-center justify-between gap-7 whitespace-pre rounded-[9px] px-3 hover:bg-accent ${list?.highlightedIndex === index ? "bg-accent" : ""}`}
+            className={`flex min-h-9 cursor-pointer items-center justify-between gap-[26px] whitespace-pre rounded-md px-[11px] font-medium hover:bg-accent ${list?.highlightedIndex === index ? "bg-accent" : ""}`}
         >
             {option.values ? (
                 <>
-                    <span className={option.text === "Not set" ? "" : "font-mono text-[.93em] tracking-[-0.02em] [font-variant-ligatures:none]"}>
+                    <span>
                         <MatchedText text={option.text} searchText={searchText} />
                     </span>
-                    {option.note && <span className="tabular-nums text-muted-foreground">{option.note}</span>}
+                    {option.note && <span className="font-[450] tabular-nums text-muted-foreground">{option.note}</span>}
                 </>
             ) : (
-                <span className="flex items-center gap-2">
+                <span className="flex items-center gap-[9px]">
                     <Plus size={15} strokeWidth={2.1} />
                     Use “{option.text}”
                 </span>
@@ -202,21 +205,23 @@ export default function EditField({
         </div>
     );
 
-    const headingStyle = "px-3 pb-1 pt-1.5 text-[12.5px] font-[450] text-muted-foreground";
-    const separator = <div className="mx-3 my-[7px] h-px bg-border" />;
+    const headingStyle = "px-[11px] pb-1 pt-[5px] text-[12.5px] text-muted-foreground";
+    const separator = <div className="mx-[11px] my-1.5 h-px bg-border" />;
 
     return (
         <div
             onClick={handleFieldClick}
-            className={`group/field relative min-h-[46px] min-w-0 cursor-text rounded-[9px] pb-1.5 pl-3 pt-[5px] transition-colors focus-within:!shadow-[0_0_0_1.5px_hsl(var(--primary))] ${isChanged ? "bg-changed pr-[38px]" : "bg-black/[0.04] pr-8 hover:bg-black/[0.085] hover:shadow-[inset_0_0_0_1px_rgb(0_0_0/0.16)] dark:bg-white/[0.055] dark:hover:bg-white/[0.12] dark:hover:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)]"} ${className}`}
+            data-changed={isChanged}
+            className={`relative min-h-12 min-w-0 cursor-text rounded-[10px] py-1.5 pl-[13px] before:absolute before:inset-y-[9px] before:left-0 before:hidden before:w-px before:bg-border focus-within:z-[2] focus-within:shadow-[0_0_0_2px_hsl(var(--primary))] focus-within:before:opacity-0 data-[changed=true]:before:opacity-0 min-[621px]:before:block min-[621px]:first:before:hidden [:focus-within+&]:before:opacity-0 [[data-changed=true]+&]:before:opacity-0 ${isChanged ? "bg-changed pr-[38px]" : "pr-8 hover:bg-accent"} ${className}`}
         >
             <label
                 htmlFor={fieldId}
-                className={`block truncate text-[13px] font-[450] leading-[18px] ${isInvalid ? "text-destructive" : isChanged ? "text-changed-foreground" : "text-muted-foreground"}`}
+                title={isChanged ? oldText : undefined}
+                className={`block truncate text-[12.5px] leading-[17px] ${isInvalid ? "text-destructive" : isChanged ? "text-changed-foreground" : "text-muted-foreground"}`}
             >
-                {getLabelText()}
+                {renderLabel()}
             </label>
-            <div className="flex gap-1.5">
+            <div className="flex gap-[.3em]">
                 {inputs.map((input) => (
                     <input
                         key={input.name}
@@ -242,7 +247,7 @@ export default function EditField({
                             const { scrollWidth, clientWidth, value } = e.currentTarget;
                             e.currentTarget.title = scrollWidth > clientWidth ? value : "";
                         }}
-                        className={`min-w-0 text-ellipsis bg-transparent font-mono text-[.93em] leading-[21px] tracking-[-0.02em] outline-none [font-variant-ligatures:none] placeholder:font-sans placeholder:tracking-normal placeholder:text-muted-foreground ${isChanged ? "font-semibold" : "font-medium"} ${input.className ?? "w-full"}`}
+                        className={`min-w-0 text-ellipsis bg-transparent font-[560] leading-5 outline-none placeholder:font-[450] placeholder:text-muted-foreground max-[620px]:text-[16px] ${input.className ?? "w-full"}`}
                     />
                 ))}
             </div>
@@ -255,7 +260,7 @@ export default function EditField({
                         onPendingEditsChange(withoutFields(pendingEdits, names));
                         document.getElementById(fieldId)?.focus();
                     }}
-                    className="absolute right-[5px] top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[9px] text-changed-foreground transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                    className="absolute right-[5px] top-1/2 grid size-[30px] -translate-y-1/2 place-items-center rounded-md text-changed-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                 >
                     <Undo2 size={15} strokeWidth={2.4} />
                 </button>
@@ -263,16 +268,16 @@ export default function EditField({
                 <ChevronDown
                     size={14}
                     strokeWidth={2.4}
-                    className={`pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-focus-within/field:text-foreground group-hover/field:text-foreground ${isListVisible ? "rotate-180" : ""}`}
+                    className="pointer-events-none absolute right-[11px] top-1/2 -translate-y-1/2 text-muted-foreground"
                 />
             )}
             {isListVisible && (
-                <div onMouseDown={(e) => e.preventDefault()} className={`absolute bottom-full z-10 cursor-default pb-4 ${listClassName}`}>
+                <div onMouseDown={(e) => e.preventDefault()} className={`absolute bottom-full z-10 left-0 min-w-full cursor-default pb-[15px] max-[620px]:fixed max-[620px]:inset-x-0 max-[620px]:bottom-[calc(100%+8px)] max-[620px]:pb-0`}>
                     <div
                         id={listId}
                         role="listbox"
                         aria-label={label}
-                        className="max-h-[min(24em,50vh)] min-w-[17em] overflow-y-auto rounded-[13px] bg-popover p-2 text-popover-foreground shadow-lift"
+                        className="max-h-[min(24em,46vh)] min-w-[17.5em] overflow-y-auto rounded-[13px] bg-popover p-[7px] text-popover-foreground shadow-lift"
                     >
                         {currentOptions.length > 0 && (
                             <div role="group" aria-label="On these photos">
@@ -311,7 +316,7 @@ function MatchedText({ text, searchText }: MatchedTextProps) {
     return (
         <>
             {text.slice(0, matchIndex)}
-            <b className="font-[650]">{text.slice(matchIndex, matchEnd)}</b>
+            <b className="font-bold">{text.slice(matchIndex, matchEnd)}</b>
             {text.slice(matchEnd)}
         </>
     );

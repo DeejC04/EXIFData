@@ -1,15 +1,21 @@
 import { useCallback, useState } from "react";
 import { Check, ChevronDown, Minus } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatPhotoCount } from "@/lib/values";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { getTextWidth } from "@/lib/text";
+import { formatPhotoCount, getFocalLength } from "@/lib/values";
 
 export interface SetupOption {
     id: string;
     name: string;
+    previousNames: string[];
     description: string;
     photoCount: number;
     selectedCount: number;
     isIncomplete: boolean;
+}
+
+interface SizedSetup extends SetupOption {
+    longestCount: string;
 }
 
 interface SetupRowProps {
@@ -21,27 +27,56 @@ interface SetupRowProps {
     onSetupHover: (setupId: string | null) => void;
 }
 
-const CHARACTER_WIDTH = 0.5;
-const CHECKBOX_WIDTH = 4.4;
-const ALL_WIDTH = 12;
-const MORE_WIDTH = 10;
-
-const getSetupWidth = (setup: SetupOption) => {
-    const longestCount = `${setup.photoCount} of ${setup.photoCount}`;
-
-    return (setup.name.length + longestCount.length) * CHARACTER_WIDTH + CHECKBOX_WIDTH;
+interface RowSize {
+    width: number;
+    fontSize: number;
+    checkboxSpace: number;
+    allMargin: number;
+    moreWidth: number;
+    menuOffset: number;
+    isPhone: boolean;
 }
 
-const getTotalWidth = (setups: SetupOption[]) => setups.reduce((total, setup) => total + getSetupWidth(setup), 0);
+const getRowSize = (row: HTMLElement): RowSize => {
+    const { fontSize, paddingLeft, paddingRight } = getComputedStyle(row);
+    const isPhone = window.innerWidth <= 620;
+    const isWide = window.innerWidth > 900;
 
-const splitSetups = (setups: SetupOption[], rowWidth: number) => {
-    if (getTotalWidth(setups) <= rowWidth - ALL_WIDTH) {
+    return {
+        width: row.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight),
+        fontSize: parseFloat(fontSize),
+        checkboxSpace: isPhone ? 44 : isWide ? 54 : 49,
+        allMargin: isPhone ? 0 : isWide ? 4 : 2,
+        moreWidth: isPhone ? 112 : 170,
+        menuOffset: isWide ? 16 : 10,
+        isPhone,
+    };
+}
+
+const getLongestCount = (photoCount: number, totalCount: number, isPhone: boolean) => {
+    if (!isPhone) return `${totalCount} of ${totalCount}`;
+
+    return photoCount === 1 ? "1" : `${photoCount} of ${photoCount}`;
+}
+
+const getCheckboxWidth = (names: string[], longestCount: string, { fontSize, checkboxSpace }: RowSize) => {
+    const nameWidths = names.map((name) => getTextWidth(name, 500, fontSize));
+
+    return checkboxSpace + Math.max(...nameWidths) + getTextWidth(longestCount, 450, fontSize);
+}
+
+const splitSetups = (setups: SizedSetup[], allCount: string, rowSize: RowSize) => {
+    const getSetupWidth = (setup: SizedSetup) => getCheckboxWidth([setup.name, ...setup.previousNames], setup.longestCount, rowSize);
+    const getTotalWidth = (setupsToAdd: SizedSetup[]) => setupsToAdd.reduce((total, setup) => total + getSetupWidth(setup), 0);
+    const availableWidth = rowSize.width - getCheckboxWidth(["All"], allCount, rowSize) - rowSize.allMargin;
+
+    if (getTotalWidth(setups) <= availableWidth) {
         return { visibleSetups: setups, hiddenSetups: [] };
     }
 
-    let spaceLeft = rowWidth - ALL_WIDTH - MORE_WIDTH - getTotalWidth(setups.filter((setup) => setup.isIncomplete));
-    const visibleSetups: SetupOption[] = [];
-    const hiddenSetups: SetupOption[] = [];
+    let spaceLeft = availableWidth - rowSize.moreWidth - getTotalWidth(setups.filter((setup) => setup.isIncomplete));
+    const visibleSetups: SizedSetup[] = [];
+    const hiddenSetups: SizedSetup[] = [];
 
     for (const setup of setups) {
         if (setup.isIncomplete) {
@@ -58,25 +93,43 @@ const splitSetups = (setups: SetupOption[], rowWidth: number) => {
 }
 
 export default function SetupRow({ setups, totalCount, selectedCount, onToggleAll, onToggleSetup, onSetupHover }: SetupRowProps) {
-    const [rowWidth, setRowWidth] = useState(Infinity);
+    const [rowSize, setRowSize] = useState<RowSize | null>(null);
 
     const measureRow = useCallback((row: HTMLDivElement) => {
-        const observer = new ResizeObserver(() => {
-            const fontSize = parseFloat(getComputedStyle(row).fontSize);
-            setRowWidth(row.clientWidth / fontSize);
-        });
+        const observer = new ResizeObserver(() => setRowSize(getRowSize(row)));
 
         observer.observe(row);
 
         return () => observer.disconnect();
     }, []);
 
-    const { visibleSetups, hiddenSetups } = splitSetups(setups, rowWidth);
-    const getCheckboxProps = (setup: SetupOption) => ({
+    const isPhone = rowSize?.isPhone ?? false;
+    const allCount = getLongestCount(totalCount, totalCount, isPhone);
+
+    const getShortName = (name: string) => {
+        const focalLength = getFocalLength(name);
+        const isShared = setups.some((setup) => setup.name !== name && getFocalLength(setup.name) === focalLength);
+
+        return focalLength && !isShared ? focalLength : name;
+    };
+
+    const hasOnlyNoLens = setups.length === 1 && setups[0].isIncomplete;
+    const sizedSetups = (hasOnlyNoLens ? [] : setups).map((setup) => ({
+        ...setup,
+        name: isPhone ? getShortName(setup.name) : setup.name,
+        previousNames: isPhone ? setup.previousNames.map(getShortName) : setup.previousNames,
+        longestCount: getLongestCount(setup.photoCount, totalCount, isPhone),
+    }));
+    const { visibleSetups, hiddenSetups } = rowSize
+        ? splitSetups(sizedSetups, allCount, rowSize)
+        : { visibleSetups: sizedSetups, hiddenSetups: [] };
+    const getCheckboxProps = (setup: SizedSetup) => ({
         name: setup.name,
+        previousNames: setup.previousNames,
         label: `Select the ${formatPhotoCount(setup.photoCount)} with ${setup.description}`,
         photoCount: setup.photoCount,
         selectedCount: setup.selectedCount,
+        longestCount: setup.longestCount,
         onToggle: () => {
             onSetupHover(null);
             onToggleSetup(setup.id);
@@ -84,49 +137,55 @@ export default function SetupRow({ setups, totalCount, selectedCount, onToggleAl
         onHoverChange: (isHovered: boolean) => onSetupHover(isHovered ? setup.id : null),
     });
 
-    const hiddenSelectedCount = hiddenSetups.filter((setup) => setup.selectedCount > 0).length;
+    const hasHiddenSelection = hiddenSetups.some((setup) => setup.selectedCount > 0);
 
     return (
-        <div ref={measureRow} role="group" aria-label="Select photos" className="flex shrink-0 items-center gap-0.5 px-4 pb-3 pt-0.5 min-[901px]:px-5">
-            <span className="mr-1.5 hidden font-[450] text-muted-foreground min-[621px]:block">Select</span>
-            <SetupCheckbox name="All" label="Select all photos" photoCount={totalCount} selectedCount={selectedCount} onToggle={onToggleAll} />
-            {setups.length > 0 && <span className="ml-1.5 mr-[9px] hidden h-[18px] w-px shrink-0 bg-border min-[621px]:block" />}
-            {visibleSetups.map((setup) => (
-                <SetupCheckbox key={setup.id} {...getCheckboxProps(setup)} />
-            ))}
-            {hiddenSetups.length > 0 && (
-                <Popover>
-                    <PopoverTrigger className="group flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[9px] px-3 transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-accent">
-                        {hiddenSetups.length} more
-                        {hiddenSelectedCount > 0 && (
-                            <span className="hidden text-muted-foreground min-[621px]:inline">{hiddenSelectedCount} selected</span>
-                        )}
-                        <ChevronDown size={14} strokeWidth={2.4} className="group-data-[state=open]:rotate-180" />
-                    </PopoverTrigger>
-                    <PopoverContent align="end" sideOffset={4} aria-label="More setups" className="max-h-[min(24em,52vh)] w-[19em] max-w-[78vw] overflow-y-auto">
-                        {hiddenSetups.map((setup) => (
-                            <SetupCheckbox key={setup.id} {...getCheckboxProps(setup)} isFullWidth />
-                        ))}
-                    </PopoverContent>
-                </Popover>
-            )}
-        </div>
+        <Popover>
+            <PopoverAnchor asChild>
+                <div ref={measureRow} role="group" aria-label="Select photos" className="flex shrink-0 items-center pb-1 pl-1.5 pr-3.5 pt-0.5 min-[901px]:pb-[5px] min-[901px]:pl-[11px] min-[901px]:pr-5 min-[901px]:pt-[3px]">
+                    <SetupCheckbox name="All" label="Select all photos" photoCount={totalCount} selectedCount={selectedCount} longestCount={allCount} onToggle={onToggleAll} />
+                    {visibleSetups.map((setup) => (
+                        <SetupCheckbox key={setup.id} {...getCheckboxProps(setup)} />
+                    ))}
+                    {hiddenSetups.length > 0 && (
+                        <>
+                            <PopoverTrigger className="flex min-h-11 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[9px] px-[9px] font-medium max-[620px]:gap-[5px] max-[620px]:px-0.5 hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-accent">
+                                <span className={`mr-0.5 grid size-[17px] place-items-center rounded-[5px] bg-foreground text-card ${hasHiddenSelection ? "" : "invisible"}`}>
+                                    <Minus size={11} strokeWidth={4} />
+                                </span>
+                                {hiddenSetups.length} more
+                                {hasHiddenSelection && <span className="sr-only">, some selected</span>}
+                                <ChevronDown size={14} strokeWidth={2.4} />
+                            </PopoverTrigger>
+                            <PopoverContent align="end" alignOffset={rowSize?.menuOffset} sideOffset={-2} aria-label="More lenses" className="max-h-[50vh] min-w-[16em] max-w-[78vw] overflow-y-auto">
+                                {hiddenSetups.map((setup) => (
+                                    <SetupCheckbox key={setup.id} {...getCheckboxProps(setup)} isFullWidth />
+                                ))}
+                            </PopoverContent>
+                        </>
+                    )}
+                </div>
+            </PopoverAnchor>
+        </Popover>
     );
 }
 
 interface SetupCheckboxProps {
     name: string;
+    previousNames?: string[];
     label: string;
     photoCount: number;
     selectedCount: number;
+    longestCount: string;
     isFullWidth?: boolean;
     onToggle: () => void;
     onHoverChange?: (isHovered: boolean) => void;
 }
 
-function SetupCheckbox({ name, label, photoCount, selectedCount, isFullWidth, onToggle, onHoverChange }: SetupCheckboxProps) {
+function SetupCheckbox({ name, previousNames = [], label, photoCount, selectedCount, longestCount, isFullWidth, onToggle, onHoverChange }: SetupCheckboxProps) {
     const isAllSelected = photoCount > 0 && selectedCount === photoCount;
     const isSomeSelected = selectedCount > 0 && !isAllSelected;
+    const labelStyle = "flex gap-[7px] min-[621px]:gap-2 min-[901px]:gap-[9px]";
 
     return (
         <button
@@ -139,17 +198,28 @@ function SetupCheckbox({ name, label, photoCount, selectedCount, isFullWidth, on
             onMouseLeave={() => onHoverChange?.(false)}
             onFocus={() => onHoverChange?.(true)}
             onBlur={() => onHoverChange?.(false)}
-            className={`group/setup flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[9px] pl-[11px] pr-3.5 transition-colors hover:bg-accent active:bg-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring dark:active:bg-white/[0.13] ${isAllSelected ? "bg-accent" : ""} ${isFullWidth ? "w-full" : ""}`}
+            className={`group/setup flex min-h-11 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[9px] pl-2 pr-[5px] font-medium hover:bg-accent active:bg-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring min-[621px]:gap-2 min-[621px]:px-2 min-[621px]:first:mr-0.5 min-[901px]:gap-[9px] min-[901px]:pl-[9px] min-[901px]:pr-2.5 min-[901px]:first:mr-1 ${isFullWidth ? "w-full" : ""}`}
         >
             <span
-                className={`grid size-[18px] shrink-0 place-items-center rounded-[5px] border-[1.5px] text-card group-hover/setup:border-foreground ${selectedCount > 0 ? "border-foreground bg-foreground" : "border-[#8a8a8a]"}`}
+                className={`grid size-[17px] shrink-0 place-items-center rounded-[5px] border-[1.5px] text-card group-hover/setup:border-foreground ${selectedCount > 0 ? "border-foreground bg-foreground" : "border-outline"}`}
             >
-                {isAllSelected && <Check size={12} strokeWidth={4} />}
-                {isSomeSelected && <Minus size={12} strokeWidth={4} />}
+                {isAllSelected && <Check size={11} strokeWidth={4} />}
+                {isSomeSelected && <Minus size={11} strokeWidth={4} />}
             </span>
-            {name}
-            <span className={`font-[450] tabular-nums ${isFullWidth ? "ml-auto" : ""} ${isSomeSelected ? "text-foreground" : "text-muted-foreground"}`}>
-                {isSomeSelected ? `${selectedCount} of ${photoCount}` : photoCount}
+            <span className={`grid ${isFullWidth ? "flex-1" : ""}`}>
+                <span className={labelStyle}>
+                    {name}
+                    <span className={`grid justify-items-start font-[450] tabular-nums ${isFullWidth ? "ml-auto" : ""} ${selectedCount > 0 ? "text-foreground" : "text-muted-foreground"}`}>
+                        <span className="col-start-1 row-start-1">{isSomeSelected ? `${selectedCount} of ${photoCount}` : photoCount}</span>
+                        <span aria-hidden="true" className="invisible col-start-1 row-start-1">{longestCount}</span>
+                    </span>
+                </span>
+                {previousNames.map((previousName) => (
+                    <span key={previousName} aria-hidden="true" className={`invisible h-0 ${labelStyle}`}>
+                        {previousName}
+                        <span className="font-[450] tabular-nums">{longestCount}</span>
+                    </span>
+                ))}
             </span>
         </button>
     );
