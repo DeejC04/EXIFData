@@ -123,7 +123,6 @@ const captionStyles = {
     normal: "",
     missing: "font-[560] text-foreground",
     pending: "font-semibold text-changed-foreground",
-    applied: "text-foreground",
 };
 
 function PhotoTile({ photo, isSelected, isHighlighted, width, height, caption, onPhotoClick, onRemove }: PhotoTileProps) {
@@ -147,13 +146,13 @@ function PhotoTile({ photo, isSelected, isHighlighted, width, height, caption, o
                 aria-label={`${frameName}, ${caption.description}`}
                 style={{ height }}
                 onClick={() => onPhotoClick(photo.id)}
-                className={`relative block w-full select-none rounded bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-ring ${getRingStyle()}`}
+                className={`group/photo relative block w-full select-none rounded bg-muted transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-ring ${getRingStyle()}`}
             >
                 {photo.thumbnailUrl && (
                     <Image src={photo.thumbnailUrl} alt="" fill draggable={false} className="rounded object-cover" />
                 )}
                 <span
-                    className={`absolute bottom-2 right-2 grid size-[22px] place-items-center rounded-full ${isSelected ? "bg-[#161616] text-white shadow-[0_0_0_1.5px_#fff] dark:bg-white dark:text-[#161616] dark:shadow-[0_0_0_1.5px_rgb(0_0_0/0.55)]" : `border-[1.5px] border-white bg-black/30 group-focus-within:opacity-100 group-hover:opacity-100 ${isPreviewed ? "opacity-100" : "opacity-0"}`}`}
+                    className={`absolute bottom-2 right-2 grid size-[22px] place-items-center rounded-full transition-opacity ${isSelected ? "bg-[#161616] text-white shadow-[0_0_0_1.5px_#fff] dark:bg-white dark:text-[#161616] dark:shadow-[0_0_0_1.5px_rgb(0_0_0/0.55)]" : `border-[1.5px] border-white bg-black/30 group-focus-visible/photo:opacity-100 group-hover:opacity-100 ${isPreviewed ? "opacity-100" : "opacity-0"}`}`}
                 >
                     {isSelected && <Check size={12} strokeWidth={4} />}
                 </span>
@@ -163,7 +162,7 @@ function PhotoTile({ photo, isSelected, isHighlighted, width, height, caption, o
                 type="button"
                 aria-label={`Remove ${frameName}`}
                 onClick={() => onRemove(photo.id)}
-                className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/[0.78] text-white opacity-0 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-hover:opacity-100 [@media(hover:none)]:size-[26px] [@media(hover:none)]:bg-black/60 [@media(hover:none)]:opacity-100"
+                className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/[0.78] text-white opacity-0 transition-opacity focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-hover:opacity-100 [@media(hover:none)]:size-[26px] [@media(hover:none)]:bg-black/60 [@media(hover:none)]:opacity-100"
             >
                 <X size={14} strokeWidth={2.4} />
             </button>
@@ -174,14 +173,24 @@ function PhotoTile({ photo, isSelected, isHighlighted, width, height, caption, o
                 style={{ gap: isTight || (caption.status === "pending" && width < 130) ? 5 : captionGap }}
                 className="mt-[7px] flex h-[18px] items-center whitespace-nowrap text-[13px] leading-[18px] text-muted-foreground"
             >
-                <span className={`min-w-0 truncate tabular-nums ${isSelected ? "text-foreground" : ""}`}>{frameName}</span>
+                <span className={`min-w-0 truncate tabular-nums transition-colors ${isSelected ? "text-foreground" : ""}`}>{frameName}</span>
                 {text && (
-                    <span className={`min-w-0 shrink-[999] truncate ${captionStyles[caption.status]} ${isTight ? "tracking-[-0.02em] [font-stretch:78%]" : ""}`}>
+                    <span className={`min-w-0 shrink-[999] truncate transition-colors ${captionStyles[caption.status]} ${caption.isApplied ? "animate-land motion-reduce:text-foreground" : ""} ${isTight ? "tracking-[-0.02em] [font-stretch:78%]" : ""}`}>
                         {text}
                     </span>
                 )}
-                {hasIcon && caption.status === "pending" && <Pencil size={11} strokeWidth={2.6} className={`shrink-0 text-changed-foreground ${width < 130 ? "-ml-0.5" : "-ml-1"}`} />}
-                {hasIcon && caption.status === "applied" && <Check size={12} strokeWidth={3.4} className={`shrink-0 text-foreground ${width < 130 ? "-ml-0.5" : "-ml-1"}`} />}
+                {hasIcon && (
+                    <span className={`relative h-3 shrink-0 ${caption.isApplied ? "w-3" : "w-[11px]"} ${width < 130 ? "-ml-0.5" : "-ml-1"}`}>
+                        <Pencil
+                            size={11}
+                            strokeWidth={2.6}
+                            className={`absolute left-0 top-0 animate-appear text-changed-foreground transition-opacity ${caption.isApplied ? "opacity-0" : ""}`}
+                        />
+                        {caption.isApplied && (
+                            <Check size={12} strokeWidth={3.4} className="absolute left-0 top-0 animate-seen text-foreground opacity-0 motion-reduce:opacity-100" />
+                        )}
+                    </span>
+                )}
             </div>
         </li>
     );

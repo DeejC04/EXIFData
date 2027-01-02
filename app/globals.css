@@ -86,8 +86,21 @@
   }
 }
 
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+  animation-timing-function: ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition-duration: 0s !important;
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    transition: none !important;
+    animation: none !important;
   }
 }

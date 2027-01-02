@@ -212,12 +212,12 @@ export default function EditField({
         <div
             onClick={handleFieldClick}
             data-changed={isChanged}
-            className={`relative min-h-12 min-w-0 cursor-text rounded-[10px] py-1.5 pl-[13px] before:absolute before:inset-y-[9px] before:left-0 before:hidden before:w-px before:bg-border focus-within:z-[2] focus-within:shadow-[0_0_0_2px_hsl(var(--primary))] focus-within:before:opacity-0 data-[changed=true]:before:opacity-0 min-[621px]:before:block min-[621px]:first:before:hidden [:focus-within+&]:before:opacity-0 [[data-changed=true]+&]:before:opacity-0 ${isChanged ? "bg-changed pr-[38px]" : "pr-8 hover:bg-accent"} ${className}`}
+            className={`relative min-h-12 min-w-0 cursor-text rounded-[10px] transition-[background-color,box-shadow] py-1.5 pl-[13px] before:absolute before:inset-y-[9px] before:left-0 before:hidden before:w-px before:bg-border focus-within:z-[2] focus-within:shadow-[0_0_0_2px_hsl(var(--primary))] focus-within:before:opacity-0 data-[changed=true]:before:opacity-0 min-[621px]:before:block min-[621px]:first:before:hidden [:focus-within+&]:before:opacity-0 [[data-changed=true]+&]:before:opacity-0 ${isChanged ? "bg-changed pr-[38px]" : "pr-8 hover:bg-accent"} ${className}`}
         >
             <label
                 htmlFor={fieldId}
                 title={isChanged ? oldText : undefined}
-                className={`block truncate text-[12.5px] leading-[17px] ${isInvalid ? "text-destructive" : isChanged ? "text-changed-foreground" : "text-muted-foreground"}`}
+                className={`block truncate text-[12.5px] leading-[17px] transition-colors ${isInvalid ? "text-destructive" : isChanged ? "text-changed-foreground" : "text-muted-foreground"}`}
             >
                 {renderLabel()}
             </label>
@@ -272,12 +272,12 @@ export default function EditField({
                 />
             )}
             {isListVisible && (
-                <div onMouseDown={(e) => e.preventDefault()} className={`absolute bottom-full z-10 left-0 min-w-full cursor-default pb-[15px] max-[620px]:fixed max-[620px]:inset-x-0 max-[620px]:bottom-[calc(100%+8px)] max-[620px]:pb-0`}>
+                <div onMouseDown={(e) => e.preventDefault()} className="absolute bottom-full left-0 z-10 min-w-full cursor-default pb-[15px] max-[620px]:fixed max-[620px]:inset-x-0 max-[620px]:bottom-[calc(100%+8px)] max-[620px]:pb-0">
                     <div
                         id={listId}
                         role="listbox"
                         aria-label={label}
-                        className="max-h-[min(24em,46vh)] min-w-[17.5em] overflow-y-auto rounded-[13px] bg-popover p-[7px] text-popover-foreground shadow-lift"
+                        className="max-h-[min(24em,46vh)] min-w-[17.5em] animate-pop overflow-y-auto rounded-[13px] bg-popover p-[7px] text-popover-foreground shadow-lift"
                     >
                         {currentOptions.length > 0 && (
                             <div role="group" aria-label="On these photos">

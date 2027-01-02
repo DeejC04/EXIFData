@@ -5,7 +5,8 @@ import { countValues, getFocalLength, getMissingNames, getPendingFieldNames, joi
 export interface Caption {
     parts: string[];
     description: string;
-    status: "normal" | "missing" | "pending" | "applied";
+    status: "normal" | "missing" | "pending";
+    isApplied: boolean;
 }
 
 export interface RollDetails {
@@ -54,13 +55,13 @@ export const getCaption = (values: ExifFields, pendingEdits: ExifFields, isAppli
             .filter((name) => pendingNames.includes(name))
             .map((name) => nextTexts[name]?.trim() || `No ${name}`);
 
-        return { parts, description: `${description}, changing to ${parts.join(", ")}, not applied yet`, status: "pending" };
+        return { parts, description: `${description}, changing to ${parts.join(", ")}, not applied yet`, status: "pending", isApplied: false };
     }
 
     if (missingNames.length > 0 && roll.isMostlyTagged) {
         const otherMissing = missingNames.filter((name) => name !== "lens").map((name) => `no ${name}`);
 
-        return { parts: [values.lens || "No lens", ...otherMissing], description, status: isApplied ? "applied" : "missing" };
+        return { parts: [values.lens || "No lens", ...otherMissing], description, status: "missing", isApplied };
     }
 
     const parts = [
@@ -69,21 +70,21 @@ export const getCaption = (values: ExifFields, pendingEdits: ExifFields, isAppli
         values.filmStock === roll.commonFilm ? "" : values.filmStock ?? "",
     ].filter((part) => part !== "");
 
-    if (isApplied) {
-        return { parts: parts.length > 0 ? parts : [values.filmStock || camera || "Cleared"], description, status: "applied" };
+    if (isApplied && parts.length === 0) {
+        parts.push(values.filmStock || camera || "Cleared");
     }
 
-    return { parts, description, status: "normal" };
+    return { parts, description, status: "normal", isApplied };
 }
 
-export const fitCaption = ({ parts, status }: Caption, frameName: string, tileWidth: number, gap: number) => {
+export const fitCaption = ({ parts, status, isApplied }: Caption, frameName: string, tileWidth: number, gap: number) => {
     const fullRoom = tileWidth - getTextWidth(frameName, frameWeight, fontSize) - gap - spareRoom;
     const roomWithIcon = fullRoom - iconRoom;
-    const room = status === "pending" || status === "applied" ? roomWithIcon : fullRoom;
+    const room = status === "pending" || isApplied ? roomWithIcon : fullRoom;
     const shortest = getFocalLength(parts[0]) ?? parts[0] ?? "";
     const text = [parts.join(", "), parts[0] ?? ""].find((option) => getTextWidth(option, valueWeight, fontSize) <= room) ?? shortest;
     const textWidth = getTextWidth(text, valueWeight, fontSize);
-    const hasIcon = status === "pending" || (status === "applied" && textWidth <= roomWithIcon);
+    const hasIcon = status === "pending" || (isApplied && textWidth <= roomWithIcon);
 
     return { text, hasIcon, isTight: textWidth > (hasIcon ? roomWithIcon : fullRoom) };
 }

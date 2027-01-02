@@ -90,7 +90,7 @@ export default function ExportButton({
         }
     };
 
-    const focusStyle = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+    const buttonStyle = "transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
     const colorStyle = hasSelection || isExporting || isFinished || isRollUntagged
         ? "bg-accent font-[550] hover:bg-press data-[state=open]:bg-press"
         : "bg-ink font-semibold text-ink-foreground shadow-button hover:bg-ink-hover";
@@ -103,9 +103,9 @@ export default function ExportButton({
                         type="button"
                         disabled={isExporting}
                         onClick={() => startExport(hasSelection ? "selected" : "all")}
-                        className={`flex min-h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap px-2.5 tabular-nums min-[901px]:px-4 ${focusStyle} ${colorStyle} ${hasMenu ? "rounded-l-[9px] rounded-r-[3px]" : "rounded-[9px]"}`}
+                        className={`flex min-h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap px-2.5 tabular-nums min-[901px]:px-4 ${buttonStyle} ${colorStyle} ${hasMenu ? "rounded-l-[9px] rounded-r-[3px]" : "rounded-[9px]"}`}
                     >
-                        {isFinished && <Check size={15} strokeWidth={3} />}
+                        {isFinished && <Check size={15} strokeWidth={3} className="animate-bump" />}
                         {!isExporting && !isFinished && <Upload size={14} strokeWidth={2.6} className="hidden min-[901px]:block" />}
                         {isExporting && `Writing ${exportProgress.done} of ${exportProgress.total}`}
                         {isFinished && `${finishedCount} ${finishedCount === 1 ? "copy" : "copies"} ready`}
@@ -115,7 +115,7 @@ export default function ExportButton({
                         <DropdownMenu modal={false}>
                             <DropdownMenuTrigger
                                 aria-label="More export choices"
-                                className={`grid min-h-10 w-[34px] place-items-center rounded-l-[3px] rounded-r-[9px] min-[901px]:w-9 ${focusStyle} ${colorStyle}`}
+                                className={`grid min-h-10 w-[34px] place-items-center rounded-l-[3px] rounded-r-[9px] min-[901px]:w-9 ${buttonStyle} ${colorStyle}`}
                             >
                                 <ChevronDown size={14} strokeWidth={2.4} />
                             </DropdownMenuTrigger>
@@ -142,7 +142,7 @@ export default function ExportButton({
                     <button
                         type="button"
                         onClick={() => question?.type === "unapplied" ? exportWithoutApplying(question.scope) : setQuestion(null)}
-                        className={`min-h-10 whitespace-nowrap rounded-[9px] bg-accent px-3.5 font-[550] hover:bg-press ${focusStyle}`}
+                        className={`min-h-10 whitespace-nowrap rounded-[9px] bg-accent px-3.5 font-[550] hover:bg-press ${buttonStyle}`}
                     >
                         {question?.type === "withoutMetadata" ? "Cancel" : `Export without ${pendingFieldNames.length === 1 ? "it" : "them"}`}
                     </button>
@@ -151,7 +151,7 @@ export default function ExportButton({
                         autoFocus
                         disabled={question?.type === "unapplied" && !canApplyEdits}
                         onClick={confirmExport}
-                        className={`min-h-10 whitespace-nowrap rounded-[9px] px-3.5 shadow-button disabled:bg-accent disabled:font-medium disabled:text-muted-foreground disabled:shadow-none ${question?.type === "withoutMetadata" ? "bg-ink font-semibold text-ink-foreground hover:bg-ink-hover" : "bg-primary font-[620] text-primary-foreground hover:bg-primary-hover"} ${focusStyle}`}
+                        className={`min-h-10 whitespace-nowrap rounded-[9px] px-3.5 shadow-button disabled:bg-accent disabled:font-medium disabled:text-muted-foreground disabled:shadow-none ${question?.type === "withoutMetadata" ? "bg-ink font-semibold text-ink-foreground hover:bg-ink-hover" : "bg-primary font-[620] text-primary-foreground hover:bg-primary-hover"} ${buttonStyle}`}
                     >
                         {question?.type === "withoutMetadata" ? "Export" : "Apply and export"}
                     </button>

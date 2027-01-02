@@ -21,23 +21,36 @@ const messageStyles = {
     warning: "border-amber-500 text-amber-500",
 };
 
+interface Selection {
+    values: ExifFields[];
+    pendingEdits: ExifFields;
+    isApplied: boolean;
+}
+
 export default function RollEditor() {
     const [rollPhotos, setRollPhotos] = useState<RollPhoto[]>([]);
+    const [loadProgress, setLoadProgress] = useState<number | null>(null);
     const [message, setMessage] = useState<Message | null>(null);
     const [selectedPhotoIds, setSelectedPhotoIds] = useState<string[]>([]);
     const [pendingEdits, setPendingEdits] = useState<ExifFields>({});
     const [hoveredLens, setHoveredLens] = useState<string | null>(null);
     const [appliedPhotoIds, setAppliedPhotoIds] = useState<string[]>([]);
+    const [lastSelection, setLastSelection] = useState<Selection>({ values: [], pendingEdits: {}, isApplied: false });
     const [lensSlots, setLensSlots] = useState<LensSlot[]>([]);
     
     const selectedPhotos = rollPhotos.filter((photo) => selectedPhotoIds.includes(photo.id));
     const lensGroups = getLensGroups(rollPhotos, lensSlots);
+    const selectedValues = selectedPhotos.map(getPhotoValues);
+    const selection: Selection = { values: selectedValues, pendingEdits, isApplied: appliedPhotoIds.length > 0 };
 
     const handleFilesPicked = async (pickedFiles: File[]) => {
         setMessage(null);
         setLensSlots(lensGroups);
+        setLoadProgress(0);
 
-        const { readableFiles, rejectedFiles } = await readJpegFiles(pickedFiles);
+        const { readableFiles, rejectedFiles } = await readJpegFiles(pickedFiles, setLoadProgress);
+
+        setLoadProgress(null);
 
         if (rejectedFiles.length > 0) {
             setMessage({ type: "error", text: `Skipped files: ${rejectedFiles.map((file) => `${file.name} - ${file.reason}`).join(", ")}` });
@@ -98,6 +111,7 @@ export default function RollEditor() {
         setAppliedPhotoIds([]);
 
         if (newPhotoIds.length === 0) {
+            setLastSelection(selection);
             setPendingEdits({});
         }
     }
@@ -135,7 +149,7 @@ export default function RollEditor() {
     };
 
     const rollValues = rollPhotos.map(getPhotoValues);
-    const selectedValues = selectedPhotos.map(getPhotoValues);
+    const shownSelection = selectedPhotos.length > 0 ? selection : lastSelection;
     const rollDetails = getRollDetails(rollValues);
 
     return (
@@ -151,7 +165,7 @@ export default function RollEditor() {
             {rollPhotos.length === 0 ? (
                 <>
                     {process.env.NODE_ENV === "development" && <SampleRoll onFilesPicked={handleFilesPicked} />}
-                    <UploadScreen onFilesPicked={handleFilesPicked} />
+                    <UploadScreen loadProgress={loadProgress} onFilesPicked={handleFilesPicked} />
                 </>
             ) : (
                 <div className="relative mx-1.5 mb-1.5 flex min-h-0 flex-1 flex-col rounded-[14px] bg-card shadow-frame after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-edge min-[901px]:mx-[--page-margin] min-[901px]:mb-3">
@@ -194,17 +208,16 @@ export default function RollEditor() {
                         onPhotoClick={handleTogglePhotoSelection}
                         onRemove={handlePhotoRemoval}
                     />
-                    {selectedPhotos.length > 0 && (
-                        <EditBar
-                            selectedValues={selectedValues}
-                            rollValues={rollValues}
-                            pendingEdits={pendingEdits}
-                            onPendingEditsChange={handlePendingEditsChange}
-                            isApplied={appliedPhotoIds.length > 0}
-                            onApply={handleApply}
-                            onClearSelection={() => updateSelection([])}
-                        />
-                    )}
+                    <EditBar
+                        isOpen={selectedPhotos.length > 0}
+                        selectedValues={shownSelection.values}
+                        rollValues={rollValues}
+                        pendingEdits={shownSelection.pendingEdits}
+                        onPendingEditsChange={handlePendingEditsChange}
+                        isApplied={shownSelection.isApplied}
+                        onApply={handleApply}
+                        onClearSelection={() => updateSelection([])}
+                    />
                 </div>
             )}
         </div>

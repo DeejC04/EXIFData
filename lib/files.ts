@@ -2,7 +2,7 @@ import piexif from "piexifjs";
 import type { ReadableFile, RejectedFile } from "@/app/types/types";
 import { fileToDataUrl, getExistingValues } from "./exif";
 
-export const readJpegFiles = async (files: File[]) => {
+export const readJpegFiles = async (files: File[], onProgress: (progress: number) => void) => {
     const jpegFiles: File[] = [];
     const rejectedFiles: RejectedFile[] = [];
 
@@ -16,7 +16,7 @@ export const readJpegFiles = async (files: File[]) => {
 
     const readableFiles: ReadableFile[] = [];
 
-    for (const file of jpegFiles) {
+    for (const [index, file] of jpegFiles.entries()) {
         try {
             const dataUrl = await fileToDataUrl(file);
             const existingValues = getExistingValues(piexif.load(dataUrl));
@@ -24,6 +24,8 @@ export const readJpegFiles = async (files: File[]) => {
         } catch {
             rejectedFiles.push({name: file.name, reason: "Could not read EXIF data"})
         }
+
+        onProgress((index + 1) / jpegFiles.length);
     }
 
     return { readableFiles, rejectedFiles };

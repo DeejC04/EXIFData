@@ -3,6 +3,7 @@ import { Check, ChevronDown, Minus } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getTextWidth } from "@/lib/text";
 import { formatPhotoCount, getFocalLength } from "@/lib/values";
+import CountText from "./CountText";
 
 export interface SetupOption {
     id: string;
@@ -198,7 +199,7 @@ function SetupCheckbox({ name, previousNames = [], label, photoCount, selectedCo
             onMouseLeave={() => onHoverChange?.(false)}
             onFocus={() => onHoverChange?.(true)}
             onBlur={() => onHoverChange?.(false)}
-            className={`group/setup flex min-h-11 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[9px] pl-2 pr-[5px] font-medium hover:bg-accent active:bg-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring min-[621px]:gap-2 min-[621px]:px-2 min-[621px]:first:mr-0.5 min-[901px]:gap-[9px] min-[901px]:pl-[9px] min-[901px]:pr-2.5 min-[901px]:first:mr-1 ${isFullWidth ? "w-full" : ""}`}
+            className={`group/setup flex min-h-11 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[9px] pl-2 pr-[5px] font-medium transition-colors hover:bg-accent active:bg-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring min-[621px]:gap-2 min-[621px]:px-2 min-[621px]:first:mr-0.5 min-[901px]:gap-[9px] min-[901px]:pl-[9px] min-[901px]:pr-2.5 min-[901px]:first:mr-1 ${isFullWidth ? "w-full" : ""}`}
         >
             <span
                 className={`grid size-[17px] shrink-0 place-items-center rounded-[5px] border-[1.5px] text-card group-hover/setup:border-foreground ${selectedCount > 0 ? "border-foreground bg-foreground" : "border-outline"}`}
@@ -210,7 +211,9 @@ function SetupCheckbox({ name, previousNames = [], label, photoCount, selectedCo
                 <span className={labelStyle}>
                     {name}
                     <span className={`grid justify-items-start font-[450] tabular-nums ${isFullWidth ? "ml-auto" : ""} ${selectedCount > 0 ? "text-foreground" : "text-muted-foreground"}`}>
-                        <span className="col-start-1 row-start-1">{isSomeSelected ? `${selectedCount} of ${photoCount}` : photoCount}</span>
+                        <span className="col-start-1 row-start-1">
+                            <CountText text={isSomeSelected ? `${selectedCount} of ${photoCount}` : `${photoCount}`} />
+                        </span>
                         <span aria-hidden="true" className="invisible col-start-1 row-start-1">{longestCount}</span>
                     </span>
                 </span>

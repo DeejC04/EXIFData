@@ -2,9 +2,11 @@ import { Check, ChevronDown, X } from "lucide-react";
 import type { ExifFields } from "@/app/types/types";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { canApplyEdits, fieldNames, formatPhotoCount, getCompleteSetups, joinValues, setPendingValues } from "@/lib/values";
+import CountText from "./CountText";
 import EditField from "./EditField";
 
 interface EditBarProps {
+    isOpen: boolean;
     selectedValues: ExifFields[];
     rollValues: ExifFields[];
     pendingEdits: ExifFields;
@@ -17,6 +19,7 @@ interface EditBarProps {
 }
 
 export default function EditBar({
+    isOpen,
     selectedValues,
     rollValues,
     pendingEdits,
@@ -63,7 +66,8 @@ export default function EditBar({
     return (
         <section
             aria-label="Details for the selected photos"
-            className="absolute bottom-2 left-1/2 z-20 grid w-[calc(100%-16px)] -translate-x-1/2 grid-cols-[auto_1fr_auto] items-center gap-x-0.5 gap-y-1.5 rounded-2xl bg-tray p-2 shadow-lift min-[621px]:bottom-5 min-[621px]:w-[min(46em,calc(100%-32px))] min-[621px]:grid-cols-[1fr_auto_auto] min-[621px]:gap-x-1 min-[621px]:gap-y-2 min-[1081px]:flex min-[1081px]:w-max min-[1081px]:gap-2"
+            inert={!isOpen}
+            className={`absolute bottom-2 left-1/2 z-20 grid w-[calc(100%-16px)] -translate-x-1/2 grid-cols-[auto_1fr_auto] items-center gap-x-0.5 gap-y-1.5 rounded-2xl bg-tray p-2 shadow-lift min-[621px]:bottom-5 min-[621px]:w-[min(46em,calc(100%-32px))] min-[621px]:grid-cols-[1fr_auto_auto] min-[621px]:gap-x-1 min-[621px]:gap-y-2 min-[1081px]:flex min-[1081px]:w-max min-[1081px]:gap-2 transition-[opacity,transform,visibility] ${isOpen ? "" : "invisible translate-y-1.5 opacity-0"}`}
         >
             <div className="flex items-center gap-0.5 whitespace-nowrap font-[620] tabular-nums min-[1081px]:min-w-[8.2em]">
                 <button
@@ -71,11 +75,11 @@ export default function EditBar({
                     aria-label="Clear selection"
                     title="Clear selection"
                     onClick={onClearSelection}
-                    className="grid h-11 w-10 shrink-0 place-items-center rounded-[9px] text-muted-foreground min-[621px]:size-9 hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                    className="grid h-11 w-10 shrink-0 place-items-center rounded-[9px] text-muted-foreground transition-colors min-[621px]:size-9 hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                 >
                     <X size={17} strokeWidth={2.3} />
                 </button>
-                <span className="max-[620px]:sr-only">{photoCountText}</span>
+                <span className="max-[620px]:sr-only"><CountText text={photoCountText} /></span>
             </div>
 
             <div className="col-span-full row-start-2 grid grid-cols-[.9fr_1.1fr] rounded-[10px] bg-muted min-[621px]:row-start-1 min-[621px]:flex">
@@ -105,7 +109,7 @@ export default function EditBar({
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger
                     disabled={setupGroups.length === 0}
-                    className="flex min-h-11 items-center gap-[7px] justify-self-start whitespace-nowrap rounded-[9px] px-2.5 font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-accent data-[state=open]:text-foreground min-[621px]:px-3 min-[1081px]:min-h-12"
+                    className="flex min-h-11 items-center gap-[7px] justify-self-start whitespace-nowrap rounded-[9px] px-2.5 font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-accent data-[state=open]:text-foreground min-[621px]:px-3 min-[1081px]:min-h-12"
                 >
                     Use setup
                     <ChevronDown size={14} strokeWidth={2.4} />
@@ -155,9 +159,9 @@ export default function EditBar({
                 type="button"
                 aria-disabled={!canApply}
                 onClick={handleApply}
-                className={`flex min-h-11 min-w-[12.6em] items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-3 tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring min-[621px]:min-w-[13.8em] min-[1081px]:min-h-12 ${getApplyStyle()}`}
+                className={`flex min-h-11 min-w-[12.6em] items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-3 tabular-nums transition-[background-color,color,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring min-[621px]:min-w-[13.8em] min-[1081px]:min-h-12 ${getApplyStyle()}`}
             >
-                {showsApplied && <Check size={15} strokeWidth={3} />}
+                {showsApplied && <Check size={15} strokeWidth={3} className="animate-bump" />}
                 {showsApplied ? "Applied" : "Apply"} to {photoCountText}
             </button>
             <p role="status" className="sr-only">{showsApplied && `Applied to ${photoCountText}`}</p>
