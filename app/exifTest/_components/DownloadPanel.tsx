@@ -1,28 +1,25 @@
 import { useState } from "react";
 import { downloadZip } from "client-zip";
 import type { Message, RollPhoto } from "@/app/types/types";
-import DownloadButton from "@/components/DownloadButton";
-import { Progress } from "@/components/ui/progress";
 import { writeEditsToPhoto } from "@/lib/exif";
 import { downloadBlob } from "@/lib/files";
 import { generateEditedPhotos, getExportMessage } from "@/lib/zip";
+import ExportButton, { type ExportScope } from "./ExportButton";
 
 interface DownloadPanelProps {
     rollPhotos: RollPhoto[];
     selectedPhotos: RollPhoto[];
+    pendingFieldNames: string[];
     onMessageChange: (message: Message | null) => void;
 }
 
-export default function DownloadPanel({ rollPhotos, selectedPhotos, onMessageChange }: DownloadPanelProps) {
+const countWithoutMetadata = (photos: RollPhoto[]) =>
+    photos.filter((photo) => !Object.values(photo.edits).some(Boolean)).length;
+
+export default function DownloadPanel({ rollPhotos, selectedPhotos, pendingFieldNames, onMessageChange }: DownloadPanelProps) {
     const [exportProgress, setExportProgress] = useState<{ done: number; total: number } | null>(null);
 
-    const downloadSingleFile = async () => {
-        if (selectedPhotos.length < 1) {
-            return;
-        }
-
-        const photo = selectedPhotos[0];
-
+    const downloadSingleFile = async (photo: RollPhoto) => {
         onMessageChange(null);
 
         try {
@@ -61,35 +58,28 @@ export default function DownloadPanel({ rollPhotos, selectedPhotos, onMessageCha
         );
     }
 
-    return (
-        <>
-            <div className="flex gap-3">
-                <DownloadButton
-                    photos={rollPhotos}
-                    disabled={rollPhotos.length === 0 || exportProgress !== null}
-                    onDownload={() => downloadFilesAsZip(rollPhotos)}
-                >
-                    Download all
-                </DownloadButton>
-                {selectedPhotos.length > 0 && (
-                    <DownloadButton
-                        photos={selectedPhotos}
-                        disabled={exportProgress !== null}
-                        onDownload={() => selectedPhotos.length === 1 ? downloadSingleFile() : downloadFilesAsZip(selectedPhotos)}
-                    >
-                        Download selected ({selectedPhotos.length})
-                    </DownloadButton>
-                )}
-            </div>
+    const handleExport = (scope: ExportScope) => {
+        const photos = scope === "selected" ? selectedPhotos : rollPhotos;
 
-            {exportProgress && (
-                <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">
-                        {exportProgress.done} of {exportProgress.total} photos ready
-                    </p>
-                    <Progress value={(exportProgress.done / exportProgress.total) * 100} />
-                </div>
-            )}
-        </>
+        if (photos.length === 1) {
+            downloadSingleFile(photos[0]);
+        } else {
+            downloadFilesAsZip(photos);
+        }
+    }
+
+    return (
+        <ExportButton
+            totalCount={rollPhotos.length}
+            selectedCount={selectedPhotos.length}
+            withoutMetadataCounts={{
+                selected: countWithoutMetadata(selectedPhotos),
+                all: countWithoutMetadata(rollPhotos),
+            }}
+            pendingFieldNames={pendingFieldNames}
+            canApplyEdits={false}
+            exportProgress={exportProgress}
+            onExport={handleExport}
+        />
     );
 }
