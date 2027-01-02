@@ -11,13 +11,15 @@ interface DownloadPanelProps {
     rollPhotos: RollPhoto[];
     selectedPhotos: RollPhoto[];
     pendingFieldNames: string[];
+    canApplyEdits: boolean;
+    onApply: () => RollPhoto[];
     onMessageChange: (message: Message | null) => void;
 }
 
 const countWithoutMetadata = (photos: RollPhoto[]) =>
     photos.filter((photo) => !hasChanges(photo.existingValues, photo.edits)).length;
 
-export default function DownloadPanel({ rollPhotos, selectedPhotos, pendingFieldNames, onMessageChange }: DownloadPanelProps) {
+export default function DownloadPanel({ rollPhotos, selectedPhotos, pendingFieldNames, canApplyEdits, onApply, onMessageChange }: DownloadPanelProps) {
     const [exportProgress, setExportProgress] = useState<{ done: number; total: number } | null>(null);
 
     const downloadSingleFile = async (photo: RollPhoto) => {
@@ -59,14 +61,31 @@ export default function DownloadPanel({ rollPhotos, selectedPhotos, pendingField
         );
     }
 
-    const handleExport = (scope: ExportScope) => {
-        const photos = scope === "selected" ? selectedPhotos : rollPhotos;
-
+    const exportPhotos = (photos: RollPhoto[]) => {
         if (photos.length === 1) {
             downloadSingleFile(photos[0]);
         } else {
             downloadFilesAsZip(photos);
         }
+    }
+
+    const handleExport = (scope: ExportScope) => {
+        exportPhotos(scope === "selected" ? selectedPhotos : rollPhotos);
+    }
+
+    const handleApplyAndExport = (scope: ExportScope) => {
+        const selectedIds = selectedPhotos.map((photo) => photo.id);
+        const editedPhotos = onApply();
+        const photos = scope === "selected"
+            ? editedPhotos.filter((photo) => selectedIds.includes(photo.id))
+            : editedPhotos;
+        const needsQuestion = countWithoutMetadata(photos) > 0;
+
+        if (!needsQuestion) {
+            exportPhotos(photos);
+        }
+
+        return { needsQuestion };
     }
 
     return (
@@ -78,9 +97,10 @@ export default function DownloadPanel({ rollPhotos, selectedPhotos, pendingField
                 all: countWithoutMetadata(rollPhotos),
             }}
             pendingFieldNames={pendingFieldNames}
-            canApplyEdits={false}
+            canApplyEdits={canApplyEdits}
             exportProgress={exportProgress}
             onExport={handleExport}
+            onApplyAndExport={handleApplyAndExport}
         />
     );
 }

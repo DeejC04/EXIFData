@@ -29,7 +29,7 @@ export default function RollHeader({ totalCount, rollSummary, onFilesPicked, chi
             </div>
             <div className="ml-auto flex items-center gap-0.5 min-[621px]:gap-1.5">
                 <label className="flex min-h-[38px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-[9px] px-2 transition-colors hover:bg-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring min-[901px]:px-[13px]">
-                    <Plus size={16} strokeWidth={1.7} className="hidden min-[901px]:block" />
+                    <Plus size={17} strokeWidth={2.1} className="hidden min-[901px]:block" />
                     Add photos
                     <input type="file" accept="image/jpeg" multiple onChange={handleFileChange} className="sr-only" />
                 </label>

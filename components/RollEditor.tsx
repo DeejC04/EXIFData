@@ -5,7 +5,7 @@ import type { ExifFields, Message, RollPhoto } from "@/app/types/types";
 import { readJpegFiles } from "@/lib/files";
 import { getLensGroups } from "@/lib/lenses";
 import { createThumbnail } from "@/lib/thumbnail";
-import { getMissingText, getPendingFieldNames, getPhotoSummary, getPhotoValues, getRollSummary, hasChanges, trimValues } from "@/lib/values";
+import { canApplyEdits, getMissingText, getPendingFieldNames, getPhotoSummary, getPhotoValues, getRollSummary, hasChanges, trimValues } from "@/lib/values";
 import DownloadPanel from "./DownloadPanel";
 import EditBar from "./EditBar";
 import PhotoGrid from "./PhotoGrid";
@@ -66,17 +66,18 @@ export default function RollEditor() {
     const handleApply = () => {
         const trimmedEdits = trimValues(pendingEdits);
 
-        setRollPhotos((prevRollPhotos) =>
-            prevRollPhotos.map((photo) =>
-                selectedPhotoIds.includes(photo.id) 
-                ? { ...photo, 
-                    edits: { ...photo.edits, ...trimmedEdits }
-                }
-                : photo
-            )
+        const editedPhotos = rollPhotos.map((photo) =>
+            selectedPhotoIds.includes(photo.id) 
+            ? { ...photo, 
+                edits: { ...photo.edits, ...trimmedEdits }
+            }
+            : photo
         );
 
+        setRollPhotos(editedPhotos);
         setPendingEdits({});
+
+        return editedPhotos;
     }
 
     const updateSelection = (newPhotoIds: string[]) => {
@@ -143,6 +144,8 @@ export default function RollEditor() {
                             rollPhotos={rollPhotos}
                             selectedPhotos={selectedPhotos}
                             pendingFieldNames={getPendingFieldNames(selectedValues, pendingEdits)}
+                            canApplyEdits={canApplyEdits(selectedValues, pendingEdits)}
+                            onApply={handleApply}
                             onMessageChange={setMessage}
                         />
                     </RollHeader>

@@ -87,10 +87,10 @@ export default function SetupRow({ setups, totalCount, selectedCount, onToggleAl
     const hiddenSelectedCount = hiddenSetups.filter((setup) => setup.selectedCount > 0).length;
 
     return (
-        <div ref={measureRow} role="group" aria-label="Select photos" className="flex shrink-0 items-center gap-0.5 px-4 pb-2.5 min-[901px]:px-5">
+        <div ref={measureRow} role="group" aria-label="Select photos" className="flex shrink-0 items-center gap-0.5 px-4 pb-3 pt-0.5 min-[901px]:px-5">
             <span className="mr-1.5 hidden font-[450] text-muted-foreground min-[621px]:block">Select</span>
             <SetupCheckbox name="All" label="Select all photos" photoCount={totalCount} selectedCount={selectedCount} onToggle={onToggleAll} />
-            {setups.length > 0 && <span className="mx-1.5 hidden h-[18px] w-px shrink-0 bg-border min-[621px]:block" />}
+            {setups.length > 0 && <span className="ml-1.5 mr-[9px] hidden h-[18px] w-px shrink-0 bg-border min-[621px]:block" />}
             {visibleSetups.map((setup) => (
                 <SetupCheckbox key={setup.id} {...getCheckboxProps(setup)} />
             ))}
@@ -101,7 +101,7 @@ export default function SetupRow({ setups, totalCount, selectedCount, onToggleAl
                         {hiddenSelectedCount > 0 && (
                             <span className="hidden text-muted-foreground min-[621px]:inline">{hiddenSelectedCount} selected</span>
                         )}
-                        <ChevronDown size={14} strokeWidth={1.8} className="group-data-[state=open]:rotate-180" />
+                        <ChevronDown size={14} strokeWidth={2.4} className="group-data-[state=open]:rotate-180" />
                     </PopoverTrigger>
                     <PopoverContent align="end" sideOffset={4} aria-label="More setups" className="max-h-[min(24em,52vh)] w-[19em] max-w-[78vw] overflow-y-auto">
                         {hiddenSetups.map((setup) => (
@@ -144,8 +144,8 @@ function SetupCheckbox({ name, label, photoCount, selectedCount, isFullWidth, on
             <span
                 className={`grid size-[18px] shrink-0 place-items-center rounded-[5px] border-[1.5px] text-card group-hover/setup:border-foreground ${selectedCount > 0 ? "border-foreground bg-foreground" : "border-[#8a8a8a]"}`}
             >
-                {isAllSelected && <Check size={12} strokeWidth={3.5} />}
-                {isSomeSelected && <Minus size={12} strokeWidth={3.5} />}
+                {isAllSelected && <Check size={12} strokeWidth={4} />}
+                {isSomeSelected && <Minus size={12} strokeWidth={4} />}
             </span>
             {name}
             <span className={`font-[450] tabular-nums ${isFullWidth ? "ml-auto" : ""} ${isSomeSelected ? "text-foreground" : "text-muted-foreground"}`}>

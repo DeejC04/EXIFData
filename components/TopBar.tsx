@@ -28,8 +28,8 @@ export default function TopBar({ feedbackUrl }: TopBarProps) {
                     onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
                     className="mr-1 grid size-9 place-items-center rounded-[9px] transition-colors hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                    <Sun size={18} strokeWidth={1.6} className="hidden dark:block" />
-                    <Moon size={18} strokeWidth={1.6} className="dark:hidden" />
+                    <Sun size={18} strokeWidth={2} className="hidden dark:block" />
+                    <Moon size={18} strokeWidth={2} className="dark:hidden" />
                     <span className="sr-only dark:hidden">Switch to dark</span>
                     <span className="sr-only hidden dark:inline">Switch to light</span>
                 </button>

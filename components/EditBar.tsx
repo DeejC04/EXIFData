@@ -60,7 +60,7 @@ export default function EditBar({
                     onClick={onClearSelection}
                     className="group/clear relative grid size-9 shrink-0 place-items-center rounded-[9px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                    <X size={16} strokeWidth={1.8} />
+                    <X size={17} strokeWidth={2.3} />
                     <span
                         aria-hidden="true"
                         className="pointer-events-none absolute bottom-full left-0 mb-3.5 hidden rounded-lg bg-[#1c1c1c] px-[11px] py-1.5 text-[13px] font-medium leading-[19px] text-white shadow-[0_4px_14px_rgb(0_0_0/0.35)] min-[901px]:group-hover/clear:block min-[901px]:group-focus-visible/clear:block dark:bg-[#f0f0f0] dark:text-[#161616]"
@@ -104,7 +104,7 @@ export default function EditBar({
                     className="group flex min-h-11 items-center gap-[7px] whitespace-nowrap rounded-[9px] px-3 font-[450] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-accent data-[state=open]:text-foreground min-[621px]:mr-2 min-[1081px]:ml-1 min-[1081px]:mr-3"
                 >
                     Use setup
-                    <ChevronDown size={14} strokeWidth={1.8} className="transition-transform group-data-[state=open]:rotate-180" />
+                    <ChevronDown size={14} strokeWidth={2.4} className="transition-transform group-data-[state=open]:rotate-180" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="top" align="end" sideOffset={25} className="max-h-[50vh] w-[31em] max-w-[calc(100vw-32px)] overflow-y-auto">
                     {setupGroups.map(({ title, setups, hasCounts }) => (

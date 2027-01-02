@@ -195,7 +195,7 @@ export default function EditField({
                 </>
             ) : (
                 <span className="flex items-center gap-2">
-                    <Plus size={14} strokeWidth={1.8} />
+                    <Plus size={15} strokeWidth={2.1} />
                     Use “{option.text}”
                 </span>
             )}
@@ -257,12 +257,12 @@ export default function EditField({
                     }}
                     className="absolute right-[5px] top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[9px] text-changed-foreground transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                    <Undo2 size={15} strokeWidth={1.8} />
+                    <Undo2 size={15} strokeWidth={2.4} />
                 </button>
             ) : (
                 <ChevronDown
                     size={14}
-                    strokeWidth={1.8}
+                    strokeWidth={2.4}
                     className={`pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-focus-within/field:text-foreground group-hover/field:text-foreground ${isListVisible ? "rotate-180" : ""}`}
                 />
             )}

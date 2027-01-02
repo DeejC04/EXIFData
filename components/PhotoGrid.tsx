@@ -162,7 +162,7 @@ function PhotoTile({ photo, isSelected, isHighlighted, width, height, isPending,
                 <span
                     className={`absolute bottom-2 right-2 grid size-6 place-items-center rounded-full ${isSelected ? "bg-[#161616] text-white shadow-[0_0_0_1.5px_#fff,0_1px_5px_rgb(0_0_0/0.4)] dark:bg-white dark:text-[#161616] dark:shadow-[0_0_0_1.5px_rgb(0_0_0/0.5),0_1px_5px_rgb(0_0_0/0.4)]" : `border-[1.5px] border-white/90 bg-black/30 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 ${isPreviewed ? "opacity-100" : "opacity-0"}`}`}
                 >
-                    {isSelected && <Check size={14} strokeWidth={2.5} />}
+                    {isSelected && <Check size={12} strokeWidth={4} />}
                 </span>
             </button>
 
@@ -172,19 +172,19 @@ function PhotoTile({ photo, isSelected, isHighlighted, width, height, isPending,
                 onClick={() => onRemove(photo.id)}
                 className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/80 text-white opacity-0 transition-opacity focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-hover:opacity-100 [@media(hover:none)]:opacity-100"
             >
-                <X size={14} strokeWidth={2.2} />
+                <X size={15} strokeWidth={2.4} />
             </button>
 
-            <div className={`mt-2 flex h-[18px] items-center gap-1.5 whitespace-nowrap text-[13px] font-[450] leading-[18px] ${isSelected ? "text-foreground" : "text-muted-foreground"}`}>
+            <div className={`mt-2 flex h-[18px] items-center gap-[9px] whitespace-nowrap text-[13px] font-[450] leading-[18px] ${isSelected ? "text-foreground" : "text-muted-foreground"}`}>
                 <span className="truncate tabular-nums">{frameName}</span>
                 {isPending && (
                     <StatusIcon text="Not applied yet" className="text-changed-foreground">
-                        <Pencil size={15} />
+                        <Pencil size={14} strokeWidth={2.9} />
                     </StatusIcon>
                 )}
                 {!isPending && missingText && (
                     <StatusIcon text={missingText} className="text-[#3d3d3d] dark:text-[#e2e2e2]">
-                        <CircleAlert size={16} />
+                        <CircleAlert size={14} strokeWidth={2.6} fill="currentColor" className="[&_line]:stroke-card" />
                     </StatusIcon>
                 )}
                 <span aria-hidden="true" className={`min-w-0 flex-1 truncate opacity-0 transition-opacity [@media(hover:none)]:opacity-100 ${isPending || missingText ? "" : "group-focus-within:opacity-100 group-hover:opacity-100"}`}>
@@ -203,7 +203,7 @@ interface StatusIconProps {
 
 function StatusIcon({ text, className, children }: StatusIconProps) {
     return (
-        <span className={`group/status relative grid size-[22px] shrink-0 place-items-center ${className}`}>
+        <span className={`group/status relative -ml-[5px] -mr-1 grid size-[22px] shrink-0 place-items-center ${className}`}>
             {children}
             <span className="sr-only">{text}</span>
             <span
