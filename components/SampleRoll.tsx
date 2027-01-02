@@ -40,7 +40,7 @@ const createSampleFile = async (number: number) => {
     const file = new File(image ? [image] : [], name, { type: "image/jpeg" });
     const metadata: ExifFields = { cameraMake: "Canon", cameraModel: "AE-1", filmStock: "Kodak Portra 400" };
     const lens = getSampleLens(number);
-    const taggedImage = await writeEditsToPhoto({ id: name, file, edits: lens ? { ...metadata, lens } : metadata });
+    const taggedImage = await writeEditsToPhoto({ id: name, file, existingValues: {}, edits: lens ? { ...metadata, lens } : metadata });
 
     return new File([taggedImage], name, { type: "image/jpeg" });
 }

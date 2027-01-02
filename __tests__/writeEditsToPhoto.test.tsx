@@ -9,6 +9,7 @@ test('Check if edits are written to the photo', async () => {
   const photo: RollPhoto = {
     id: 'test-id',
     file: new File([bytes], 'with-exif.jpg', { type: 'image/jpeg' }),
+    existingValues: {},
     edits: { cameraMake: 'Nikon', lens: '50mm f/1.4' },
   };
 

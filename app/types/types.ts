@@ -8,6 +8,7 @@ export interface ExifFields {
 export interface RollPhoto {
   id: string;
   file: File;
+  existingValues: ExifFields;
   edits: ExifFields;
   thumbnailUrl?: string;
   aspectRatio?: number;
@@ -16,6 +17,11 @@ export interface RollPhoto {
 export interface Message {
   type: "error" | "warning";
   text: string;
+}
+
+export interface ReadableFile {
+  file: File;
+  existingValues: ExifFields;
 }
 
 export interface RejectedFile {

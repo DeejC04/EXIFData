@@ -5,7 +5,7 @@ import type { ExifFields, Message, RollPhoto } from "@/app/types/types";
 import { readJpegFiles } from "@/lib/files";
 import { getLensGroups } from "@/lib/lenses";
 import { createThumbnail } from "@/lib/thumbnail";
-import { getMissingText, getPendingFieldNames, getPhotoSummary, getRollSummary, hasChanges, trimValues } from "@/lib/values";
+import { getMissingText, getPendingFieldNames, getPhotoSummary, getPhotoValues, getRollSummary, hasChanges, trimValues } from "@/lib/values";
 import DownloadPanel from "./DownloadPanel";
 import EditBar from "./EditBar";
 import PhotoGrid from "./PhotoGrid";
@@ -39,9 +39,10 @@ export default function RollEditor() {
             setMessage({ type: "error", text: `Skipped files: ${rejectedFiles.map((file) => `${file.name} - ${file.reason}`).join(", ")}` });
         }
 
-        const newPhotos: RollPhoto[] = readableFiles.map((file) => ({
+        const newPhotos: RollPhoto[] = readableFiles.map(({ file, existingValues }) => ({
             id: crypto.randomUUID(),
             file: file,
+            existingValues,
             edits: {},
         }));
 
@@ -117,7 +118,8 @@ export default function RollEditor() {
         updateSelection(isAllSelected ? otherPhotoIds : [...otherPhotoIds, ...lensPhotoIds]);
     };
 
-    const rollValues = rollPhotos.map((photo) => photo.edits);
+    const rollValues = rollPhotos.map(getPhotoValues);
+    const selectedValues = selectedPhotos.map(getPhotoValues);
 
     return (
         <div className="flex h-dvh flex-col">
@@ -140,7 +142,7 @@ export default function RollEditor() {
                         <DownloadPanel
                             rollPhotos={rollPhotos}
                             selectedPhotos={selectedPhotos}
-                            pendingFieldNames={getPendingFieldNames(selectedPhotos.map((photo) => photo.edits), pendingEdits)}
+                            pendingFieldNames={getPendingFieldNames(selectedValues, pendingEdits)}
                             onMessageChange={setMessage}
                         />
                     </RollHeader>
@@ -163,15 +165,15 @@ export default function RollEditor() {
                         photos={rollPhotos}
                         selectedPhotoIds={selectedPhotoIds}
                         highlightedPhotoIds={lensGroups.find((group) => group.name === hoveredLens)?.photoIds ?? []}
-                        getSummary={(photo) => getPhotoSummary(photo.edits, rollValues)}
-                        getMissingText={(photo) => getMissingText(photo.edits)}
-                        hasPendingChange={(photo) => hasChanges(photo.edits, pendingEdits)}
+                        getSummary={(photo) => getPhotoSummary(getPhotoValues(photo), rollValues)}
+                        getMissingText={(photo) => getMissingText(getPhotoValues(photo))}
+                        hasPendingChange={(photo) => hasChanges(getPhotoValues(photo), pendingEdits)}
                         onPhotoClick={handleTogglePhotoSelection}
                         onRemove={handlePhotoRemoval}
                     />
                     {selectedPhotos.length > 0 && (
                         <EditBar
-                            selectedValues={selectedPhotos.map((photo) => photo.edits)}
+                            selectedValues={selectedValues}
                             rollValues={rollValues}
                             pendingEdits={pendingEdits}
                             onPendingEditsChange={setPendingEdits}

@@ -1,4 +1,4 @@
-import type { ExifFields } from "@/app/types/types";
+import type { ExifFields, RollPhoto } from "@/app/types/types";
 import { checkIfAscii } from "@/lib/exif";
 
 export interface ValueCount {
@@ -8,6 +8,8 @@ export interface ValueCount {
 }
 
 export const fieldNames = ["cameraMake", "cameraModel", "lens", "filmStock"] as const;
+
+export const getPhotoValues = (photo: RollPhoto): ExifFields => ({ ...photo.existingValues, ...photo.edits });
 
 export const formatPhotoCount = (count: number) => `${count} ${count === 1 ? "photo" : "photos"}`;
 

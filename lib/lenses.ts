@@ -1,8 +1,9 @@
 import type { RollPhoto } from "@/app/types/types";
+import { getPhotoValues } from "@/lib/values";
 
 const noLensName = "No lens";
 
-const getLensName = (photo: RollPhoto) => photo.edits.lens || noLensName;
+const getLensName = (photo: RollPhoto) => getPhotoValues(photo).lens || noLensName;
 
 export const getLensGroups = (rollPhotos: RollPhoto[]) => {
     const uniqueLenses = new Set(rollPhotos.map(getLensName));

@@ -3,6 +3,7 @@ import { downloadZip } from "client-zip";
 import type { Message, RollPhoto } from "@/app/types/types";
 import { writeEditsToPhoto } from "@/lib/exif";
 import { downloadBlob } from "@/lib/files";
+import { hasChanges } from "@/lib/values";
 import { generateEditedPhotos, getExportMessage } from "@/lib/zip";
 import ExportButton, { type ExportScope } from "./ExportButton";
 
@@ -14,7 +15,7 @@ interface DownloadPanelProps {
 }
 
 const countWithoutMetadata = (photos: RollPhoto[]) =>
-    photos.filter((photo) => !Object.values(photo.edits).some(Boolean)).length;
+    photos.filter((photo) => !hasChanges(photo.existingValues, photo.edits)).length;
 
 export default function DownloadPanel({ rollPhotos, selectedPhotos, pendingFieldNames, onMessageChange }: DownloadPanelProps) {
     const [exportProgress, setExportProgress] = useState<{ done: number; total: number } | null>(null);
