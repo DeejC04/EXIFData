@@ -1,10 +1,5 @@
-import FileUpload from "@/components/FileUpload";
+import RollEditor from "@/components/RollEditor";
 
 export default function Home() {
-  return (
-    <div className="flex flex-col h-screen items-center justify-center">
-      <h1>Home</h1>
-      <FileUpload />
-    </div>
-  );
+  return <RollEditor />;
 }
