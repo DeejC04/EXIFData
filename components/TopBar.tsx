@@ -2,11 +2,9 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { flushSync } from "react-dom";
 
-interface TopBarProps {
-    feedbackUrl?: string;
-}
+const feedbackUrl = "https://docs.google.com/forms/d/e/1FAIpQLSdJKMge4D-9wiPX-yKdhsBuymqxJwGCQilQ0baF5mt1iVjaCQ/viewform";
 
-export default function TopBar({ feedbackUrl }: TopBarProps) {
+export default function TopBar() {
     const { resolvedTheme, setTheme } = useTheme();
 
     const handleThemeToggle = () => {
@@ -23,16 +21,14 @@ export default function TopBar({ feedbackUrl }: TopBarProps) {
         <header className="flex h-12 shrink-0 items-center pl-5 pr-[7px] text-muted-foreground min-[901px]:px-[calc(var(--page-margin)+20px)]">
             <h1 className="text-[1.04em] font-[620] tracking-[-0.005em] text-foreground [font-stretch:112%]">MetaDelivery</h1>
             <div className="ml-auto flex items-center gap-1.5">
-                {feedbackUrl && (
-                    <a
-                        href={feedbackUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-[9px] px-3 py-2 text-[13px] transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                        Feedback
-                    </a>
-                )}
+                <a
+                    href={feedbackUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-[9px] px-3 py-2 text-[13px] transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                    Feedback
+                </a>
                 <button
                     type="button"
                     onMouseEnter={(e) => { e.currentTarget.title = resolvedTheme === "dark" ? "Switch to light" : "Switch to dark"; }}

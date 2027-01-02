@@ -11,7 +11,6 @@ import DownloadPanel from "./DownloadPanel";
 import EditBar from "./EditBar";
 import PhotoGrid from "./PhotoGrid";
 import RollHeader from "./RollHeader";
-import SampleRoll from "./SampleRoll";
 import SetupRow from "./SetupRow";
 import TopBar from "./TopBar";
 import UploadScreen from "./UploadScreen";
@@ -163,10 +162,7 @@ export default function RollEditor() {
             )}
 
             {rollPhotos.length === 0 ? (
-                <>
-                    {process.env.NODE_ENV === "development" && <SampleRoll onFilesPicked={handleFilesPicked} />}
-                    <UploadScreen loadProgress={loadProgress} onFilesPicked={handleFilesPicked} />
-                </>
+                <UploadScreen loadProgress={loadProgress} onFilesPicked={handleFilesPicked} />
             ) : (
                 <div className="relative mx-1.5 mb-1.5 flex min-h-0 flex-1 flex-col rounded-[14px] bg-card shadow-frame after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-edge min-[901px]:mx-[--page-margin] min-[901px]:mb-3">
                     <RollHeader totalCount={rollPhotos.length} rollSummary={getRollSummary(rollValues)} onFilesPicked={handleFilesPicked}>
